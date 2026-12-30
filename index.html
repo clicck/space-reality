@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТЕЛЕСКОП РЕАЛИТИ</title>
+  <title>ТЕЛЕСКОП РЕАЛИТИ — Реальные снимки телескопов</title>
   <style>
     :root {
       --bg-void: #020306;
@@ -12,7 +12,6 @@
       --border: #1e293b;
       --accent: #38bdf8;
       --emerald: #10b981;
-      --rose: #f43f5e;
       --text-main: #f8fafc;
       --text-dim: #94a3b8;
     }
@@ -44,24 +43,30 @@
       border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer;
     }
     .btn-dark { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
-    .btn-danger { background: var(--rose); color: #fff; }
     .btn-emerald { background: var(--emerald); color: #020617; }
+
+    .survey-bar { display: flex; gap: 5px; flex-wrap: wrap; }
+    .survey-btn {
+      flex: 1; padding: 6px 8px; font-size: 11px; font-weight: 700; border-radius: 6px;
+      background: #0f172a; color: var(--text-dim); border: 1px solid var(--border); cursor: pointer;
+    }
+    .survey-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,0.15); }
 
     .obj-card {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
       padding: 10px; cursor: pointer; transition: 0.15s;
     }
     .obj-card:hover, .obj-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); }
-    .obj-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .obj-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 6px; }
     .obj-name { font-weight: 700; font-size: 13px; color: #fff; }
-    .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(244,63,94,0.25); color: #fda4af; }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(56,189,248,0.2); color: #bae6fd; white-space: nowrap; }
     .obj-desc { font-size: 11px; color: var(--text-dim); line-height: 1.35; }
 
     #space-viewport { flex: 1; position: relative; height: 100%; background: #000; overflow: hidden; }
-    #aladin-lite-div { width: 100%; height: 100%; transition: filter 0.2s; }
+    #aladin-lite-div { width: 100%; height: 100%; }
     .aladin-box, .aladin-location, .aladin-fov, .aladin-goto-box { display: none !important; }
 
-    /* ЯДРО ОБЪЕКТА В ЦЕНТРЕ ТУМАННОСТИ */
+    /* РЕАЛЬНАЯ ФОТОГРАФИЯ ОБЪЕКТА В ЦЕНТРЕ ТУМАННОСТИ/ГАЛАКТИКИ */
     #celestial-anchor {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       pointer-events: none; z-index: 20; display: flex; align-items: center; justify-content: center;
@@ -70,9 +75,16 @@
       position: absolute; inset: 0; border-radius: 50%;
       background: radial-gradient(circle, #fff 0%, rgba(56,189,248,0.8) 35%, transparent 72%);
     }
-    #celestial-canvas {
-      width: 100%; height: 100%; border-radius: 50%; display: block;
-      box-shadow: 0 0 25px rgba(56, 189, 248, 0.45);
+    #photo-frame {
+      width: 100%; height: 100%; border-radius: 50%; overflow: hidden; position: relative;
+      background: #000; box-shadow: 0 0 28px rgba(0, 0, 0, 0.9);
+    }
+    #real-photo {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    #photo-frame::after {
+      content: ''; position: absolute; inset: 0; border-radius: 50%;
+      box-shadow: inset 0 0 20px 10px rgba(0, 0, 0, 0.85); pointer-events: none;
     }
 
     #zen-exit-btn { position: absolute; top: 14px; left: 14px; z-index: 35; display: none; }
@@ -106,8 +118,8 @@
 
     @media (max-width: 820px) {
       body { flex-direction: column; }
-      #command-deck { width: 100%; height: 42vh; border-right: none; border-bottom: 1px solid var(--border); }
-      #space-viewport { height: 58vh; }
+      #command-deck { width: 100%; height: 44vh; border-right: none; border-bottom: 1px solid var(--border); }
+      #space-viewport { height: 56vh; }
       body.zen-mode #space-viewport { height: 100vh; }
     }
   </style>
@@ -118,16 +130,24 @@
     <div class="brand-bar">
       <div>
         <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
-        <div class="brand-sub">● Карта неба + Ядра объектов v5.0</div>
+        <div class="brand-sub">● Реальные снимки телескопов (Фото HD)</div>
       </div>
       <button class="btn btn-dark" onclick="document.body.classList.toggle('zen-mode')">⛶ Экран</button>
     </div>
 
     <div class="pane">
       <div class="search-row">
-        <input type="text" id="sky-search" placeholder="Поиск (M1, M87, Sirius...)" onkeydown="if(event.key==='Enter') App.search()" />
+        <input type="text" id="sky-search" placeholder="Поиск (M1, M87, M31, Sirius...)" onkeydown="if(event.key==='Enter') App.search()" />
         <button class="btn" onclick="App.search()">НАВЕСТИ</button>
       </div>
+
+      <div class="survey-bar">
+        <button class="survey-btn active" id="sv-dss" onclick="App.setSurvey('CDS/P/DSS2/color', this)">🌌 Небо DSS2</button>
+        <button class="survey-btn" id="sv-hst" onclick="App.setSurvey('CDS/P/HST/color', this)">🛰️ Хаббл</button>
+        <button class="survey-btn" id="sv-jwst" onclick="App.setSurvey('CDS/P/JWST/F200W', this)">✨ Уэбб</button>
+        <button class="survey-btn" id="sv-chandra" onclick="App.setSurvey('CDS/P/Chandra/color', this)">☢️ Чандра</button>
+      </div>
+
       <div id="catalog-list"></div>
     </div>
   </aside>
@@ -136,18 +156,21 @@
     <button class="btn" id="zen-exit-btn" onclick="document.body.classList.toggle('zen-mode')">☰ Пульт</button>
     <div id="aladin-lite-div"></div>
 
-    <!-- ЯДРО ОБЪЕКТА В ЦЕНТРЕ ТУМАННОСТИ/ГАЛАКТИКИ -->
+    <!-- НАСТОЯЩАЯ ФОТОГРАФИЯ В ЦЕНТРЕ ОБЪЕКТА -->
     <div id="celestial-anchor">
       <div id="celestial-glow"></div>
-      <canvas id="celestial-canvas" width="400" height="400"></canvas>
+      <div id="photo-frame">
+        <img id="real-photo" alt="Снимок телескопа" />
+      </div>
     </div>
 
-    <div id="zoom-badge">● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • ПРЕДЕЛ ОПТИКИ</div>
+    <div id="zoom-badge">● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • РЕАЛЬНОЕ ФОТО</div>
 
     <div id="hud-telemetry">
       <div>ЗУМ: <span id="tel-zoom" style="color:var(--accent)">1x</span></div>
       <div>ПОЛЕ: <span id="tel-fov">--</span></div>
       <div>RA/DEC: <span id="tel-coords">--</span></div>
+      <div>ФОТО: <span id="tel-status" style="color:var(--emerald)">загрузка...</span></div>
     </div>
 
     <div id="hud-computer">
@@ -158,162 +181,100 @@
       <div id="comp-desc"></div>
       <div class="zoom-box">
         <div class="zoom-top">
-          <span>🔭 Приближение (Издалека → Вплотную)</span>
+          <span>🔭 Приближение (Издалека → Вплотную к снимку)</span>
           <span id="zoom-pct" style="color:var(--accent)">0%</span>
         </div>
         <input type="range" id="zoom-slider" min="0" max="100" value="0" oninput="App.onSlider(this.value)" />
       </div>
       <div class="comp-actions">
         <button class="btn" onclick="App.select(App.cur, true)">🔭 Приблизить вплотную</button>
-        <button class="btn btn-danger" id="btn-video" onclick="App.setLive(true)">🎬 Живой таймлапс</button>
-        <button class="btn btn-dark" id="btn-photo" onclick="App.setLive(false)">🖼️ Стоп-кадр (Фото)</button>
-        <button class="btn btn-dark" onclick="App.onSlider(0)">🌌 Отдалить</button>
+        <button class="btn btn-emerald" onclick="App.nextPhoto()">🔄 Другая фотка объекта</button>
+        <button class="btn btn-dark" onclick="App.onSlider(0)">🌌 Отдалить (Точка)</button>
       </div>
     </div>
   </main>
 
   <script>
+    const API_HOSTS = {
+      aladin: ['https://aladin', 'cds', 'unistra', 'fr'].join('.') + '/AladinLite/api/v3/latest/aladin.js',
+      commons: ['https://commons', 'wikimedia', 'org'].join('.') + '/w/api.php'
+    };
+
     const OBJECTS = [
       {
-        id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: '🎬 Пульсар • 30.2 Гц',
-        ra: 83.6331, dec: 22.0145, minFov: 0.08, size: 220, render: 'crab',
-        desc: 'Рентгеновское ядро пульсара в самой сердцевине Крабовидной туманности: видны кольца ударной волны, джет плазмы и вращение.'
+        id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: 'Чандра • Пульсар',
+        ra: 83.6331, dec: 22.0145, minFov: 0.08, size: 225,
+        wikiQuery: 'Crab Pulsar Chandra',
+        desc: 'Реальный рентгеновский снимок пульсара в сердцевине Крабовидной туманности (телескоп «Чандра»).'
       },
       {
-        id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: '🎬 Пульсар • 11.2 Гц',
-        ra: 128.8361, dec: -45.1764, minFov: 0.11, size: 230, render: 'vela',
-        desc: 'Пульсар Вела в созвездии Парусов с изгибающимся релятивистским выбросом плазмы.'
+        id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: 'Чандра • Пульсар',
+        ra: 128.8361, dec: -45.1764, minFov: 0.11, size: 235,
+        wikiQuery: 'Vela Pulsar Chandra',
+        desc: 'Подлинный снимок обсерватории «Чандра»: рентгеновские дуги и выброс плазмы пульсара Вела.'
       },
       {
-        id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Пульсар • 6.6 Гц',
-        ra: 228.4818, dec: -59.1358, minFov: 0.13, size: 240, render: 'hand',
-        desc: 'Молодой пульсар диаметром 19 км, создавший вокруг себя туманность в форме космической руки.'
+        id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Чандра • Рентген',
+        ra: 228.4818, dec: -59.1358, minFov: 0.13, size: 245,
+        wikiQuery: 'PSR B1509-58 Chandra',
+        desc: 'Рентгеновская фотография туманности вокруг пульсара PSR B1509-58.'
       },
       {
-        id: 'v838', name: 'Звезда V838 Единорога (Световое эхо)', tag: '🎬 Звезда • Эхо',
-        ra: 106.0205, dec: -3.8470, minFov: 0.06, size: 230, render: 'v838',
-        desc: 'Свет вспышки звезды подсвечивает расширяющиеся слои космической пыли.'
+        id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Чёрная дыра',
+        ra: 187.7059, dec: 12.3911, minFov: 0.045, size: 235,
+        wikiQuery: 'Black hole Messier 87 EHT',
+        desc: 'Первая в истории реальная фотография тени чёрной дыры в центре галактики M87 (Телескоп горизонта событий).'
       },
       {
-        id: 'wr124', name: 'Звезда Вольфа — Райе WR 124', tag: 'Звезда • JWST',
-        ra: 297.8108, dec: 30.8658, minFov: 0.055, size: 220, render: 'wr124',
-        desc: 'Массивная горячая звезда на пороге взрыва сверхновой, окружённая светящимся ореолом газа.'
+        id: 'sga', name: 'Чёрная дыра Стрелец A* (Центр Галактики)', tag: 'EHT • Чёрная дыра',
+        ra: 266.4168, dec: -29.0078, minFov: 0.08, size: 235,
+        wikiQuery: 'Sagittarius A* EHT',
+        desc: 'Реальный снимок сверхмассивной чёрной дыры в центре нашего Млечного Пути.'
       },
       {
-        id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: '🎬 Чёрная дыра',
-        ra: 187.7059, dec: 12.3911, minFov: 0.045, size: 235, render: 'bh',
-        desc: 'Сверхмассивная чёрная дыра (6.5 млрд масс Солнца) с аккреционным диском и джетом в ядре галактики M87.'
+        id: 'v838', name: 'Звезда V838 Единорога (Световое эхо)', tag: 'Хаббл • Звезда',
+        ra: 106.0205, dec: -3.8470, minFov: 0.06, size: 240,
+        wikiQuery: 'V838 Monocerotis Hubble',
+        desc: 'Реальная фотография телескопа «Хаббл» — свет вспышки подсвечивает вихри космической пыли.'
+      },
+      {
+        id: 'wr124', name: 'Звезда Вольфа — Райе WR 124', tag: 'Джеймс Уэбб',
+        ra: 297.8108, dec: 30.8658, minFov: 0.055, size: 240,
+        wikiQuery: 'WR 124 Webb',
+        desc: 'Инфракрасная фотография массивной звезды WR 124 от телескопа «Джеймс Уэбб».'
+      },
+      {
+        id: 'pillars', name: 'Столпы Творения (Туманность Орёл)', tag: 'Джеймс Уэбб',
+        ra: 274.7007, dec: -13.8072, minFov: 0.09, size: 260,
+        wikiQuery: 'Pillars of Creation Webb',
+        desc: 'Реальная фотография газопылевых колонн в туманности Орёл от телескопа «Джеймс Уэбб».'
+      },
+      {
+        id: 'carina', name: 'Туманность Киля — Космические скалы', tag: 'Джеймс Уэбб',
+        ra: 159.3396, dec: -58.6272, minFov: 0.14, size: 260,
+        wikiQuery: 'Carina Nebula Webb',
+        desc: 'Сверхчёткая фотография области звездообразования в туманности Киля.'
+      },
+      {
+        id: 'whirlpool', name: 'Галактика Водоворот (M51)', tag: 'Хаббл • Галактика',
+        ra: 202.4696, dec: 47.1952, minFov: 0.13, size: 260,
+        wikiQuery: 'Whirlpool Galaxy Hubble',
+        desc: 'Реальная фотография спиральной галактики M51 от телескопа «Хаббл».'
       }
     ];
-
-    const CoreRenderer = {
-      live: true,
-      t: 0,
-      draw(type) {
-        if (this.live) this.t += 0.035;
-        const c = document.getElementById('celestial-canvas');
-        const ctx = c.getContext('2d');
-        const w = c.width, h = c.height, cx = w / 2, cy = h / 2;
-        ctx.clearRect(0, 0, w, h);
-
-        // Тёмный космос в центре
-        ctx.fillStyle = '#03050c';
-        ctx.beginPath(); ctx.arc(cx, cy, cx, 0, Math.PI * 2); ctx.fill();
-
-        if (type === 'crab') {
-          // Кольца ударной волны пульсара в Крабе
-          for (let i = 0; i < 4; i++) {
-            const p = (this.t * 0.5 + i * 0.25) % 1;
-            ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.65);
-            ctx.beginPath(); ctx.ellipse(0, 0, 22 + p * 125, 11 + p * 62, 0, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(129, 140, 248, ${(1 - p) * 0.85})`;
-            ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
-          }
-          // Джет плазмы
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.92);
-          ctx.strokeStyle = 'rgba(192, 132, 252, 0.9)'; ctx.lineWidth = 8;
-          ctx.beginPath(); ctx.moveTo(0, -145); ctx.quadraticCurveTo(Math.sin(this.t * 3) * 14, 0, 0, 145); ctx.stroke();
-          ctx.restore();
-          // Пульсирующая нейтронная звезда
-          const r = 10 + Math.sin(this.t * 14) * 4;
-          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-        } else if (type === 'vela') {
-          // Дуги и изогнутый джет пульсара Вела
-          for (let i = 0; i < 3; i++) {
-            const p = (this.t * 0.4 + i * 0.33) % 1;
-            ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.5);
-            ctx.beginPath(); ctx.arc(0, 0, 25 + p * 95, -1.2, 1.2);
-            ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - p) * 0.85})`;
-            ctx.lineWidth = 6; ctx.stroke(); ctx.restore();
-          }
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.7);
-          ctx.strokeStyle = 'rgba(147, 197, 253, 0.95)'; ctx.lineWidth = 7;
-          ctx.beginPath(); ctx.moveTo(-140, 0); ctx.bezierCurveTo(-50, Math.sin(this.t * 2) * 28, 50, -Math.sin(this.t * 2) * 28, 140, 0); ctx.stroke();
-          ctx.restore();
-          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
-        } else if (type === 'hand') {
-          // Рентгеновская туманность «Рука Бога»
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.5);
-          for (let f = -2; f <= 2; f++) {
-            const grad = ctx.createLinearGradient(0, 0, 150, f * 38);
-            grad.addColorStop(0, 'rgba(56, 189, 248, 0.9)');
-            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-            ctx.strokeStyle = grad; ctx.lineWidth = 14;
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(75, f * 18 + Math.sin(this.t + f) * 5, 155, f * 42); ctx.stroke();
-          }
-          ctx.restore();
-          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
-        } else if (type === 'v838') {
-          // Световое эхо V838 Единорога
-          for (let i = 1; i <= 6; i++) {
-            const r = ((this.t * 16 + i * 28) % 165) + 15;
-            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(251, 191, 36, ${Math.max(0.08, 1 - r / 175)})`;
-            ctx.lineWidth = 10; ctx.stroke();
-          }
-          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
-        } else if (type === 'wr124') {
-          // Звезда Вольфа-Райе WR 124
-          for (let i = 0; i < 36; i++) {
-            const ang = (i / 36) * Math.PI * 2 + this.t * 0.15;
-            const dist = 45 + (i % 5) * 22 + Math.sin(this.t + i) * 6;
-            ctx.fillStyle = i % 2 === 0 ? 'rgba(244, 114, 182, 0.55)' : 'rgba(251, 146, 60, 0.5)';
-            ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 14, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
-        } else {
-          // Чёрная дыра M87* с аккреционным диском и джетом
-          for (let i = 0; i < 24; i++) {
-            const ang = this.t * 1.4 + i * 0.5;
-            const r = 68 + (i % 6) * 12;
-            ctx.beginPath(); ctx.arc(cx, cy, r, ang, ang + 1.2);
-            ctx.strokeStyle = `rgba(255, ${130 + (i % 80)}, 25, ${0.25 + 0.35 * Math.sin(ang + 1.2)})`;
-            ctx.lineWidth = 7; ctx.stroke();
-          }
-          const g = ctx.createRadialGradient(cx, cy, 48, cx, cy, 135);
-          g.addColorStop(0, '#000'); g.addColorStop(0.25, 'rgba(255, 185, 50, 0.95)'); g.addColorStop(1, 'transparent');
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 135, 0, Math.PI * 2); ctx.fill();
-          // Джет
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.55);
-          ctx.strokeStyle = 'rgba(147, 197, 253, 0.85)'; ctx.lineWidth = 8;
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-185, Math.sin(this.t * 3) * 6); ctx.stroke();
-          ctx.restore();
-          // Тень горизонта событий
-          ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, cy, 50, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-    };
 
     const App = {
       aladin: null,
       cur: OBJECTS[0],
+      photoCache: {},
+      photoIdx: 0,
       wideFov: 36,
       animating: false,
 
       init() {
         this.renderList();
         const s = document.createElement('script');
-        s.src = ['https://aladin', 'cds', 'unistra', 'fr'].join('.') + '/AladinLite/api/v3/latest/aladin.js';
+        s.src = API_HOSTS.aladin;
         s.onload = () => {
           const go = () => {
             this.aladin = A.aladin('#aladin-lite-div', {
@@ -332,14 +293,44 @@
         document.head.appendChild(s);
       },
 
-      select(obj, dive = true) {
+      setSurvey(surveyId, btn) {
+        if (!this.aladin) return;
+        this.aladin.setImageSurvey(surveyId);
+        document.querySelectorAll('.survey-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+      },
+
+      async fetchWikiPhotos(query) {
+        if (this.photoCache[query]) return this.photoCache[query];
+        const url = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:bitmap+${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+          const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+          const urls = pages
+            .map(p => p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url))
+            .filter(Boolean);
+          this.photoCache[query] = urls;
+          return urls;
+        } catch (e) {
+          return [];
+        }
+      },
+
+      async select(obj, dive = true) {
         this.cur = obj;
         this.animating = false;
+        this.photoIdx = 0;
+
         document.querySelectorAll('.obj-card').forEach(el => el.classList.remove('active'));
         const card = document.getElementById('c-' + obj.id);
         if (card) card.classList.add('active');
         document.getElementById('comp-title').innerText = obj.name;
         document.getElementById('comp-desc').innerText = obj.desc;
+
+        const statusEl = document.getElementById('tel-status');
+        const imgEl = document.getElementById('real-photo');
+        statusEl.innerText = 'поиск фото...';
 
         if (this.aladin) {
           this.aladin.gotoRaDec(obj.ra, obj.dec);
@@ -348,6 +339,24 @@
             setTimeout(() => this.smoothZoom(this.wideFov, obj.minFov, 3200), 120);
           }
         }
+
+        const urls = await this.fetchWikiPhotos(obj.wikiQuery || obj.name);
+        if (this.cur.id !== obj.id) return;
+
+        if (urls.length > 0) {
+          imgEl.src = urls[0];
+          statusEl.innerText = `реальное фото (1/${urls.length})`;
+        } else {
+          statusEl.innerText = 'слой телескопа на карте';
+        }
+      },
+
+      async nextPhoto() {
+        const urls = await this.fetchWikiPhotos(this.cur.wikiQuery || this.cur.name);
+        if (!urls.length) return;
+        this.photoIdx = (this.photoIdx + 1) % urls.length;
+        document.getElementById('real-photo').src = urls[this.photoIdx];
+        document.getElementById('tel-status').innerText = `реальное фото (${this.photoIdx + 1}/${urls.length})`;
       },
 
       smoothZoom(fromFov, toFov, ms) {
@@ -373,21 +382,18 @@
         this.aladin.setFoV(fov);
       },
 
-      setLive(isLive) {
-        CoreRenderer.live = isLive;
-        document.getElementById('btn-video').className = isLive ? 'btn btn-danger' : 'btn btn-dark';
-        document.getElementById('btn-photo').className = !isLive ? 'btn btn-emerald' : 'btn btn-dark';
-      },
-
       search() {
         const q = document.getElementById('sky-search').value.trim();
         if (!q || !this.aladin) return;
         this.aladin.gotoObject(q, {
           success: () => {
             const [ra, dec] = this.aladin.getRaDec();
-            this.select({ id: 's', name: q, ra, dec, minFov: 0.08, size: 220, render: 'bh', desc: 'Объект ' + q }, true);
+            this.select({
+              id: 's_' + Date.now(), name: q, ra, dec, minFov: 0.09, size: 240,
+              wikiQuery: q + ' Hubble', desc: 'Реальный снимок объекта ' + q
+            }, true);
           },
-          error: () => alert('Не найдено: ' + q)
+          error: () => alert('Объект не найден: ' + q)
         });
       },
 
@@ -406,7 +412,7 @@
       loop() {
         const anchor = document.getElementById('celestial-anchor');
         const glow = document.getElementById('celestial-glow');
-        const canvas = document.getElementById('celestial-canvas');
+        const frame = document.getElementById('photo-frame');
         const sky = document.getElementById('aladin-lite-div');
         const badge = document.getElementById('zoom-badge');
 
@@ -429,8 +435,8 @@
             document.getElementById('comp-clarity').innerText = pct >= 98 ? 'Вплотную (MAX)' : pct + '%';
             badge.style.display = pct >= 98 ? 'block' : 'none';
 
-            // Приглушаем белую засветку туманности при приближении, чтобы пульсар/чёрная дыра в центре чётко читались
-            sky.style.filter = `brightness(${Math.round(115 - p * 55)}%) contrast(${Math.round(115 + p * 30)}%)`;
+            // Приглушаем засветку туманности вблизи, чтобы снимок в центре чётко читался
+            sky.style.filter = `brightness(${Math.round(115 - p * 45)}%) contrast(${Math.round(115 + p * 25)}%)`;
 
             const pix = this.aladin.world2pix(this.cur.ra, this.cur.dec);
             anchor.style.left = (pix && !isNaN(pix[0])) ? pix[0] + 'px' : '50%';
@@ -440,11 +446,9 @@
             anchor.style.width = sz + 'px';
             anchor.style.height = sz + 'px';
 
-            const showDetail = Math.max(0, Math.min(1, (p - 0.35) / 0.65));
-            glow.style.opacity = (1 - showDetail * 0.95).toFixed(2);
-            canvas.style.opacity = showDetail.toFixed(2);
-
-            if (showDetail > 0.05) CoreRenderer.draw(this.cur.render);
+            const showPhoto = Math.max(0, Math.min(1, (p - 0.35) / 0.65));
+            glow.style.opacity = (1 - showPhoto * 0.95).toFixed(2);
+            frame.style.opacity = showPhoto.toFixed(2);
           }
           requestAnimationFrame(tick);
         };
