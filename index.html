@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТЕЛЕСКОП РЕАЛИТИ v10.0 — 3D-полёт в туманностях</title>
+  <title>ТЕЛЕСКОП РЕАЛИТИ v10.2 — 62 объекта + 3D</title>
   <style>
     :root {
       --bg-void: #020306;
@@ -65,8 +65,10 @@
     .obj-desc { font-size: 11px; color: var(--text-dim); line-height: 1.35; }
 
     #space-viewport { flex: 1; position: relative; height: 100%; background: #000; overflow: hidden; }
-    #aladin-lite-div { width: 100%; height: 100%; transition: filter 0.25s, opacity 0.25s; }
-    .aladin-box, .aladin-location, .aladin-fov, .aladin-goto-box { display: none !important; }
+    #aladin-lite-div { width: 100%; height: 100%; }
+    .aladin-box, .aladin-location, .aladin-fov, .aladin-goto-box,
+    .aladin-logo, .aladin-logo-container, .aladin-bottom, .aladin-zoom-control,
+    .aladin-reticleCanvas, .aladin-reticle { display: none !important; }
 
     #celestial-anchor {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -80,12 +82,12 @@
     #media-frame {
       width: 100%; height: 100%; position: relative;
       mix-blend-mode: screen;
-      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 78%);
-      mask-image: radial-gradient(circle, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 78%);
+      -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 82%);
+      mask-image: radial-gradient(ellipse 50% 50% at center, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 82%);
     }
     #real-photo, #real-video {
-      width: 100%; height: 100%; object-fit: cover; display: block;
-      filter: contrast(135%) brightness(105%);
+      width: 100%; height: 100%; object-fit: contain; display: block;
+      filter: contrast(120%) brightness(105%);
     }
     #real-video { position: absolute; inset: 0; display: none; }
 
@@ -118,7 +120,6 @@
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
     .comp-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 
-    /* 3D flight HUD */
     #flight-hud {
       position: absolute; top: 14px; left: 14px; z-index: 40; display: none;
       background: rgba(2, 6, 16, 0.85); border: 1px solid rgba(56, 189, 248, 0.35);
@@ -155,7 +156,7 @@
     <div class="brand-bar">
       <div>
         <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
-        <div class="brand-sub">● 3D-полёт в туманностях v10.0</div>
+        <div class="brand-sub">● 62 объекта + 3D-полёт v10.2</div>
       </div>
       <button class="btn btn-dark" onclick="document.body.classList.toggle('zen-mode')">⛶ Экран</button>
     </div>
@@ -253,44 +254,60 @@
     };
 
     // ============================================================
-    // КАТАЛОГ: 2 чёрные дыры, 3 пульсара, туманности (3D), 2 белых карлика
+    // КАТАЛОГ: 62 объекта
     // ============================================================
     const OBJECTS = [
-      // ---------- ЧЁРНЫЕ ДЫРЫ ----------
+      // ---------- СОЛНЦЕ, ЛУНА ----------
+      {
+        id: 'sun', name: 'Солнце (Sol)', tag: 'SDO • Наша звезда',
+        ra: 0, dec: 0, minFov: 0.8, angDeg: 0.53,
+        photoQueries: ['Sun Solar Dynamics Observatory', 'Sun SDO NASA', 'Sun ultraviolet'],
+        videoQuery: 'Sun SDO',
+        desc: 'Наша звезда. Снимки Solar Dynamics Observatory в ультрафиолете — корона, протуберанцы, активные области.'
+      },
+      {
+        id: 'moon', name: 'Луна', tag: 'NASA • Наш спутник',
+        ra: 0, dec: 0, minFov: 0.6, angDeg: 0.5,
+        photoQueries: ['Full Moon NASA', 'Moon LRO', 'Moon high resolution'],
+        videoQuery: 'Moon NASA',
+        desc: 'Естественный спутник Земли. Снимки Lunar Reconnaissance Orbiter и наземные панорамы.'
+      },
+
+      // ---------- ЧЁРНЫЕ ДЫРЫ (2) ----------
       {
         id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Первый снимок',
         ra: 187.7059, dec: 12.3911, minFov: 0.045, angDeg: 0.026,
-        photoQuery: 'Black hole Messier 87 Event Horizon Telescope',
+        photoQueries: ['Black hole Messier 87 Event Horizon Telescope', 'M87 black hole EHT'],
         videoQuery: 'Messier 87 black hole',
         desc: 'Тень сверхмассивной чёрной дыры M87* и релятивистский джет в ядре гигантской галактики M87.'
       },
       {
         id: 'sga', name: 'Чёрная дыра Стрелец A* (Центр Галактики)', tag: 'EHT • Второй снимок',
         ra: 266.4168, dec: -29.0078, minFov: 0.08, angDeg: 0.045,
-        photoQuery: 'Sagittarius A* Event Horizon Telescope',
+        photoQueries: ['Sagittarius A* Event Horizon Telescope', 'Sgr A* black hole EHT'],
         videoQuery: 'Sagittarius A*',
         desc: 'Реальный снимок сверхмассивной чёрной дыры в центре нашего Млечного Пути.'
       },
 
-      // ---------- ПУЛЬСАРЫ ----------
+      // ---------- ПУЛЬСАРЫ (3) ----------
       {
         id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: 'Чандра • Внутри туманности',
         ra: 83.6331, dec: 22.0145, minFov: 0.08, angDeg: 0.048,
-        photoQuery: 'Crab Pulsar Chandra',
+        photoQueries: ['Crab Nebula Chandra high resolution', 'Crab Pulsar Chandra X-ray'],
         videoQuery: 'Crab Pulsar',
         desc: 'Пульсар в сердце Крабовидной туманности — кольца и джеты высокоэнергетических частиц.'
       },
       {
         id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: 'Чандра • Рентген',
         ra: 128.8361, dec: -45.1764, minFov: 0.11, angDeg: 0.065,
-        photoQuery: 'Vela Pulsar Chandra',
+        photoQueries: ['Vela Pulsar Chandra X-ray', 'Vela supernova remnant Chandra'],
         videoQuery: 'Vela Pulsar',
         desc: 'Рентгеновский выброс плазмы пульсара Вела в созвездии Парусов.'
       },
       {
         id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Чандра • Рентген',
         ra: 228.4818, dec: -59.1358, minFov: 0.13, angDeg: 0.08,
-        photoQuery: 'PSR B1509-58 Chandra',
+        photoQueries: ['PSR B1509-58 Chandra', 'Hand of God pulsar nebula Chandra'],
         videoQuery: 'PSR B1509-58',
         desc: 'Рентгеновская туманность MSH 15-52 вокруг пульсара B1509-58, по форме похожая на руку.'
       },
@@ -299,67 +316,393 @@
       {
         id: 'm42', name: 'Туманность Ориона (M42)', tag: 'Хаббл • 3D-полёт',
         ra: 83.822, dec: -5.391, minFov: 0.25, angDeg: 0.55, isNebula: true,
-        photoQuery: 'Orion Nebula M42 Hubble',
+        photoQueries: ['Orion Nebula M42 Hubble', 'Orion Nebula Hubble high resolution'],
         videoQuery: 'Orion Nebula',
         desc: 'Одна из самых близких областей звездообразования. Можно влететь внутрь и осмотреть 3D-облако.'
       },
       {
         id: 'm57', name: 'Туманность Кольцо (M57)', tag: 'Уэбб + Хаббл • 3D-полёт',
         ra: 283.396, dec: 33.029, minFov: 0.05, angDeg: 0.02, isNebula: true,
-        photoQuery: 'Ring Nebula M57 Webb Hubble',
+        photoQueries: ['Ring Nebula M57 Webb Hubble', 'Ring Nebula Hubble'],
         videoQuery: 'Ring Nebula',
         desc: 'Планетарная туманность — газ, сброшенный умирающей звездой. «Космический глаз» в 3D.'
       },
       {
         id: 'm8', name: 'Туманность Лагуна (M8)', tag: 'Хаббл • 3D-полёт',
         ra: 270.904, dec: -24.387, minFov: 0.3, angDeg: 0.7, isNebula: true,
-        photoQuery: 'Lagoon Nebula M8 Hubble',
+        photoQueries: ['Lagoon Nebula M8 Hubble', 'Lagoon Nebula Hubble high resolution'],
         videoQuery: 'Lagoon Nebula',
         desc: 'Гигантское облако светящегося газа в Стрельце. Летайте сквозь «торнадо» из газа.'
       },
       {
         id: 'm17', name: 'Туманность Омега (M17)', tag: 'Хаббл • 3D-полёт',
         ra: 275.108, dec: -16.177, minFov: 0.2, angDeg: 0.5, isNebula: true,
-        photoQuery: 'Omega Nebula M17 Hubble',
+        photoQueries: ['Omega Nebula M17 Hubble', 'Swan Nebula M17 Hubble'],
         videoQuery: 'Omega Nebula',
         desc: 'Одна из самых массивных областей звездообразования в Галактике — «океан» водорода.'
       },
       {
         id: 'rosette', name: 'Туманность Розетта (NGC 2237)', tag: 'Хаббл • 3D-полёт',
         ra: 98.438, dec: 4.998, minFov: 0.3, angDeg: 1.0, isNebula: true,
-        photoQuery: 'Rosette Nebula Hubble',
+        photoQueries: ['Rosette Nebula Hubble', 'Rosette Nebula NGC 2237'],
         videoQuery: 'Rosette Nebula',
         desc: 'Огромная область звездообразования диаметром около 100 световых лет.'
       },
       {
         id: 'horsehead', name: 'Туманность Конская голова (Barnard 33)', tag: 'Уэбб • 3D-полёт',
         ra: 85.246, dec: -2.458, minFov: 0.08, angDeg: 0.15, isNebula: true,
-        photoQuery: 'Horsehead Nebula Webb',
+        photoQueries: ['Horsehead Nebula Webb', 'Horsehead Nebula Hubble'],
         videoQuery: 'Horsehead Nebula',
         desc: 'Одна из самых узнаваемых тёмных туманностей. «Грива» в инфракрасных деталях.'
       },
       {
+        id: 'eagle', name: 'Туманность Орёл — Столпы Творения (M16)', tag: 'Уэбб • 3D-полёт',
+        ra: 274.7007, dec: -13.8072, minFov: 0.09, angDeg: 0.3, isNebula: true,
+        photoQueries: ['Pillars of Creation Webb', 'Eagle Nebula M16 Hubble'],
+        videoQuery: 'Pillars of Creation',
+        desc: 'Газопылевые колонны в центре туманности Орёл — «Столпы Творения».'
+      },
+      {
+        id: 'carina', name: 'Туманность Киля', tag: 'Уэбб • 3D-полёт',
+        ra: 159.3396, dec: -58.6272, minFov: 0.14, angDeg: 0.5, isNebula: true,
+        photoQueries: ['Carina Nebula Webb', 'Carina Nebula Hubble'],
+        videoQuery: 'Carina Nebula',
+        desc: 'Сверхчёткая область звездообразования в туманности Киля.'
+      },
+      {
+        id: 'tarantula', name: 'Туманность Тарантул (NGC 2070)', tag: 'Хаббл • 3D-полёт',
+        ra: 84.6767, dec: -69.0811, minFov: 0.2, angDeg: 0.5, isNebula: true,
+        photoQueries: ['Tarantula Nebula Hubble', 'Tarantula Nebula Webb'],
+        videoQuery: 'Tarantula Nebula',
+        desc: 'Гигантская область звездообразования в Большом Магеллановом Облаке.'
+      },
+      {
+        id: 'helix', name: 'Туманность Улитка (NGC 7293)', tag: 'Хаббл • 3D-полёт',
+        ra: 337.4107, dec: -20.8372, minFov: 0.1, angDeg: 0.25, isNebula: true,
+        photoQueries: ['Helix Nebula Hubble', 'Helix Nebula NGC 7293'],
+        videoQuery: 'Helix Nebula',
+        desc: 'Ближайшая к Земле планетарная туманность — «глаз Бога».'
+      },
+      {
+        id: 'dumbbell', name: 'Туманность Гантель (M27)', tag: 'Хаббл • 3D-полёт',
+        ra: 299.9016, dec: 22.7212, minFov: 0.08, angDeg: 0.15, isNebula: true,
+        photoQueries: ['Dumbbell Nebula M27 Hubble', 'Dumbbell Nebula'],
+        videoQuery: 'Dumbbell Nebula',
+        desc: 'Планетарная туманность в созвездии Лисички.'
+      },
+      {
+        id: 'veil', name: 'Туманность Вуаль (NGC 6960/6992)', tag: 'Хаббл • 3D-полёт',
+        ra: 311.0, dec: 30.0, minFov: 0.2, angDeg: 1.0, isNebula: true,
+        photoQueries: ['Veil Nebula Hubble', 'Veil Nebula NGC 6960'],
+        videoQuery: 'Veil Nebula',
+        desc: 'Остаток сверхновой в созвездии Лебедя — волокнистые структуры газа.'
+      },
+      {
+        id: 'northamerica', name: 'Туманность Северная Америка (NGC 7000)', tag: 'Хаббл • 3D-полёт',
+        ra: 314.0, dec: 44.0, minFov: 0.3, angDeg: 1.5, isNebula: true,
+        photoQueries: ['North America Nebula Hubble', 'NGC 7000 North America Nebula'],
+        videoQuery: 'North America Nebula',
+        desc: 'Эмиссионная туманность в созвездии Лебедя, по форме напоминающая континент.'
+      },
+      {
+        id: 'flame', name: 'Туманность Пламя (NGC 2024)', tag: 'Хаббл • 3D-полёт',
+        ra: 85.4, dec: -1.85, minFov: 0.1, angDeg: 0.3, isNebula: true,
+        photoQueries: ['Flame Nebula NGC 2024', 'Flame Nebula Hubble'],
+        videoQuery: 'Flame Nebula',
+        desc: 'Эмиссионная туманность рядом с Конской головой.'
+      },
+      {
+        id: 'crab_nebula', name: 'Крабовидная туманность (M1)', tag: 'Хаббл • 3D-полёт',
+        ra: 83.6331, dec: 22.0145, minFov: 0.08, angDeg: 0.15, isNebula: true,
+        photoQueries: ['Crab Nebula Hubble', 'Crab Nebula M1'],
+        videoQuery: 'Crab Nebula',
+        desc: 'Остаток сверхновой 1054 года — газовые волокна вокруг пульсара.'
+      },
+
+      // ---------- ГАЛАКТИКИ ----------
+      {
         id: 'm31', name: 'Галактика Андромеда (M31)', tag: 'Хаббл • Спиральная',
         ra: 10.685, dec: 41.269, minFov: 1.5, angDeg: 3.0,
-        photoQuery: 'Andromeda Galaxy M31 Hubble',
+        photoQueries: ['Andromeda Galaxy M31 Hubble', 'Messier 31 Andromeda Hubble'],
         videoQuery: 'Andromeda Galaxy',
         desc: 'Ближайшая к нам крупная спиральная галактика. Мозаика Hubble из 7398 экспозиций.'
       },
+      {
+        id: 'm33', name: 'Галактика Треугольник (M33)', tag: 'Хаббл • Спиральная',
+        ra: 23.4621, dec: 30.6599, minFov: 0.5, angDeg: 1.0,
+        photoQueries: ['Triangulum Galaxy M33 Hubble', 'M33 galaxy Hubble'],
+        videoQuery: 'Triangulum Galaxy',
+        desc: 'Третья по величине галактика Местной группы.'
+      },
+      {
+        id: 'm51', name: 'Галактика Водоворот (M51)', tag: 'Хаббл • Спиральная',
+        ra: 202.4696, dec: 47.1952, minFov: 0.13, angDeg: 0.15,
+        photoQueries: ['Whirlpool Galaxy M51 Hubble', 'Whirlpool Galaxy'],
+        videoQuery: 'Whirlpool Galaxy',
+        desc: 'Взаимодействующая спиральная галактика в созвездии Гончих Псов.'
+      },
+      {
+        id: 'm104', name: 'Галактика Сомбреро (M104)', tag: 'Хаббл • Спиральная',
+        ra: 189.9976, dec: -11.6231, minFov: 0.1, angDeg: 0.2,
+        photoQueries: ['Sombrero Galaxy M104 Hubble', 'Sombrero Galaxy'],
+        videoQuery: 'Sombrero Galaxy',
+        desc: 'Спиральная галактика с ярким ядром и пылевой полосой.'
+      },
+      {
+        id: 'm82', name: 'Галактика Сигара (M82)', tag: 'Хаббл • Starburst',
+        ra: 148.9685, dec: 69.6797, minFov: 0.1, angDeg: 0.15,
+        photoQueries: ['Cigar Galaxy M82 Hubble', 'M82 starburst galaxy'],
+        videoQuery: 'Cigar Galaxy',
+        desc: 'Галактика со вспышкой звездообразования в созвездии Большой Медведицы.'
+      },
+      {
+        id: 'm101', name: 'Галактика Вертушка (M101)', tag: 'Хаббл • Спиральная',
+        ra: 210.8025, dec: 54.3489, minFov: 0.5, angDeg: 0.5,
+        photoQueries: ['Pinwheel Galaxy M101 Hubble', 'M101 Pinwheel Galaxy'],
+        videoQuery: 'Pinwheel Galaxy',
+        desc: 'Крупная спиральная галактика в созвездии Большой Медведицы.'
+      },
+      {
+        id: 'cenA', name: 'Галактика Центавр A (NGC 5128)', tag: 'Хаббл • Радиогалактика',
+        ra: 201.3651, dec: -43.0191, minFov: 0.2, angDeg: 0.3,
+        photoQueries: ['Centaurus A NGC 5128 Hubble', 'Centaurus A galaxy'],
+        videoQuery: 'Centaurus A',
+        desc: 'Ближайшая радиогалактика с активным ядром.'
+      },
 
-      // ---------- БЕЛЫЕ КАРЛИКИ ----------
+      // ---------- ЗВЁЗДНЫЕ СКОПЛЕНИЯ ----------
+      {
+        id: 'pleiades', name: 'Плеяды (M45)', tag: 'Хаббл • Рассеянное скопление',
+        ra: 56.75, dec: 24.1167, minFov: 1.0, angDeg: 2.0,
+        photoQueries: ['Pleiades M45 Hubble', 'Pleiades star cluster'],
+        videoQuery: 'Pleiades',
+        desc: 'Знаменитое рассеянное скопление в созвездии Тельца.'
+      },
+      {
+        id: 'hyades', name: 'Гиады', tag: 'Хаббл • Рассеянное скопление',
+        ra: 66.75, dec: 15.87, minFov: 2.0, angDeg: 5.0,
+        photoQueries: ['Hyades star cluster', 'Hyades cluster'],
+        videoQuery: 'Hyades',
+        desc: 'Ближайшее к Земле рассеянное скопление.'
+      },
+      {
+        id: 'm44', name: 'Ясли (M44)', tag: 'Хаббл • Рассеянное скопление',
+        ra: 130.1, dec: 19.67, minFov: 1.0, angDeg: 1.5,
+        photoQueries: ['Beehive Cluster M44', 'Praesepe cluster'],
+        videoQuery: 'Beehive Cluster',
+        desc: 'Рассеянное скопление в созвездии Рака.'
+      },
+      {
+        id: 'm13', name: 'Шаровое скопление Геркулеса (M13)', tag: 'Хаббл • Шаровое скопление',
+        ra: 250.4235, dec: 36.4613, minFov: 0.3, angDeg: 0.3,
+        photoQueries: ['Hercules Cluster M13 Hubble', 'M13 globular cluster'],
+        videoQuery: 'M13 Hercules Cluster',
+        desc: 'Одно из самых ярких шаровых скоплений северного неба.'
+      },
+      {
+        id: 'omegaCen', name: 'Омега Центавра (NGC 5139)', tag: 'Хаббл • Шаровое скопление',
+        ra: 201.697, dec: -47.4795, minFov: 0.3, angDeg: 0.5,
+        photoQueries: ['Omega Centauri Hubble', 'NGC 5139 Omega Centauri'],
+        videoQuery: 'Omega Centauri',
+        desc: 'Крупнейшее шаровое скопление Млечного Пути.'
+      },
+      {
+        id: 'doubleCluster', name: 'Двойное скопление h+χ Персея', tag: 'Хаббл • Рассеянное скопление',
+        ra: 34.7, dec: 57.0, minFov: 0.5, angDeg: 1.0,
+        photoQueries: ['Double Cluster Perseus Hubble', 'Double Cluster h chi Persei'],
+        videoQuery: 'Double Cluster Perseus',
+        desc: 'Два ярких рассеянных скопления рядом друг с другом.'
+      },
+
+      // ---------- ЗВЁЗДЫ ----------
+      {
+        id: 'siriusa', name: 'Сириус A (α Большого Пса)', tag: 'Хаббл • Ярчайшая звезда',
+        ra: 101.287, dec: -16.716, minFov: 0.02, angDeg: 0.006,
+        photoQueries: ['Sirius A Hubble', 'Sirius star Hubble'],
+        videoQuery: 'Sirius star',
+        desc: 'Ярчайшая звезда ночного неба. Компаньон — белый карлик Сириус B.'
+      },
       {
         id: 'siriusb', name: 'Сириус B (Белый карлик)', tag: 'Хаббл • Первый белый карлик',
         ra: 101.287, dec: -16.716, minFov: 0.02, angDeg: 0.01,
-        photoQuery: 'Sirius B white dwarf Hubble',
+        photoQueries: ['Sirius A and B Hubble', 'Sirius B white dwarf Hubble'],
         videoQuery: 'Sirius B white dwarf',
-        desc: 'Белый карлик — компаньон ярчайшей звезды ночного неба Сириуса A.'
+        desc: 'Белый карлик — компаньон Сириуса A. Снят Хабблом.'
       },
       {
-        id: 'stein2051b', name: 'Stein 2051 B (Белый карлик)', tag: 'Хаббл • Гравитационная линза',
-        ra: 67.798, dec: 58.970, minFov: 0.02, angDeg: 0.01,
-        photoQuery: 'Stein 2051 B white dwarf Hubble',
-        videoQuery: 'Stein 2051 B',
-        desc: 'Белый карлик в 17 световых годах от Земли. Hubble зафиксировал его гравитационную линзу.'
+        id: 'procyonb', name: 'Процион B (Белый карлик)', tag: 'Хаббл • Белый карлик',
+        ra: 114.8255, dec: 5.2250, minFov: 0.02, angDeg: 0.005,
+        photoQueries: ['Procyon B white dwarf Hubble', 'Procyon star Hubble'],
+        videoQuery: 'Procyon B',
+        desc: 'Белый карлик — компаньон Проциона A.'
+      },
+      {
+        id: '40erib', name: '40 Эридана B (Белый карлик)', tag: 'Хаббл • Белый карлик',
+        ra: 63.8179, dec: -7.661, minFov: 0.02, angDeg: 0.005,
+        photoQueries: ['40 Eridani B white dwarf', '40 Eridani star'],
+        videoQuery: '40 Eridani B',
+        desc: 'Один из ближайших белых карликов.'
+      },
+      {
+        id: 'vanmaanen', name: 'Звезда Ван Маанена (Белый карлик)', tag: 'Хаббл • Первый одиночный белый карлик',
+        ra: 12.29, dec: 5.3886, minFov: 0.02, angDeg: 0.005,
+        photoQueries: ['Van Maanen star white dwarf', 'Van Maanen 2'],
+        videoQuery: 'Van Maanen star',
+        desc: 'Первый обнаруженный одиночный белый карлик.'
+      },
+      {
+        id: 'cateye_wd', name: 'Белый карлик NGC 6543 (Кошачий глаз)', tag: 'Хаббл • Центральный белый карлик',
+        ra: 269.639, dec: 66.633, minFov: 0.06, angDeg: 0.05,
+        photoQueries: ["Cat's Eye Nebula Hubble NGC 6543", "NGC 6543 Hubble"],
+        videoQuery: "Cat's Eye Nebula",
+        desc: 'Центральная звезда туманности «Кошачий глаз» — раскалённый белый карлик.'
+      },
+      {
+        id: 'betelgeuse', name: 'Бетельгейзе (α Ориона)', tag: 'Хаббл • Красный сверхгигант',
+        ra: 88.7929, dec: 7.407, minFov: 0.05, angDeg: 0.05,
+        photoQueries: ['Betelgeuse Hubble', 'Betelgeuse star'],
+        videoQuery: 'Betelgeuse',
+        desc: 'Красный сверхгигант в созвездии Ориона.'
+      },
+      {
+        id: 'rigel', name: 'Ригель (β Ориона)', tag: 'Хаббл • Голубой сверхгигант',
+        ra: 78.6345, dec: -8.2016, minFov: 0.05, angDeg: 0.02,
+        photoQueries: ['Rigel star Hubble', 'Rigel Orion'],
+        videoQuery: 'Rigel',
+        desc: 'Яркий голубой сверхгигант в созвездии Ориона.'
+      },
+      {
+        id: 'vega', name: 'Вега (α Лиры)', tag: 'Хаббл • Эталонная звезда',
+        ra: 279.2347, dec: 38.7837, minFov: 0.05, angDeg: 0.003,
+        photoQueries: ['Vega star Hubble', 'Vega Lyra'],
+        videoQuery: 'Vega star',
+        desc: 'Яркая звезда в созвездии Лиры, стандарт фотометрии.'
+      },
+      {
+        id: 'altair', name: 'Альтаир (α Орла)', tag: 'Хаббл • Быстровращающаяся звезда',
+        ra: 297.6958, dec: 8.8683, minFov: 0.05, angDeg: 0.003,
+        photoQueries: ['Altair star Hubble', 'Altair Aquila'],
+        videoQuery: 'Altair star',
+        desc: 'Яркая звезда в созвездии Орла, быстро вращается.'
+      },
+      {
+        id: 'deneb', name: 'Денеб (α Лебедя)', tag: 'Хаббл • Сверхгигант',
+        ra: 310.358, dec: 45.2803, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Deneb star Hubble', 'Deneb Cygnus'],
+        videoQuery: 'Deneb star',
+        desc: 'Один из ярчайших сверхгигантов Галактики.'
+      },
+      {
+        id: 'polaris', name: 'Полярная звезда (α Малой Медведицы)', tag: 'Хаббл • Полярная звезда',
+        ra: 37.9545, dec: 89.2641, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Polaris star Hubble', 'North Star Polaris'],
+        videoQuery: 'Polaris star',
+        desc: 'Полярная звезда — ориентир северного полушария.'
+      },
+      {
+        id: 'antares', name: 'Антарес (α Скорпиона)', tag: 'Хаббл • Красный сверхгигант',
+        ra: 247.3519, dec: -26.432, minFov: 0.05, angDeg: 0.005,
+        photoQueries: ['Antares star Hubble', 'Antares Scorpius'],
+        videoQuery: 'Antares star',
+        desc: 'Красный сверхгигант в созвездии Скорпиона.'
+      },
+      {
+        id: 'aldebaran', name: 'Альдебаран (α Тельца)', tag: 'Хаббл • Оранжевый гигант',
+        ra: 68.9802, dec: 16.5093, minFov: 0.05, angDeg: 0.005,
+        photoQueries: ['Aldebaran star Hubble', 'Aldebaran Taurus'],
+        videoQuery: 'Aldebaran star',
+        desc: 'Яркая звезда в созвездии Тельца.'
+      },
+      {
+        id: 'arcturus', name: 'Арктур (α Волопаса)', tag: 'Хаббл • Оранжевый гигант',
+        ra: 213.9153, dec: 19.1824, minFov: 0.05, angDeg: 0.005,
+        photoQueries: ['Arcturus star Hubble', 'Arcturus Boötes'],
+        videoQuery: 'Arcturus star',
+        desc: 'Ярчайшая звезда северного неба.'
+      },
+      {
+        id: 'capella', name: 'Капелла (α Возничего)', tag: 'Хаббл • Двойная звезда',
+        ra: 79.1723, dec: 45.998, minFov: 0.05, angDeg: 0.005,
+        photoQueries: ['Capella star Hubble', 'Capella Auriga'],
+        videoQuery: 'Capella star',
+        desc: 'Яркая двойная система в созвездии Возничего.'
+      },
+      {
+        id: 'procyona', name: 'Процион A (α Малого Пса)', tag: 'Хаббл • Яркая звезда',
+        ra: 114.8255, dec: 5.225, minFov: 0.05, angDeg: 0.005,
+        photoQueries: ['Procyon star Hubble', 'Procyon Canis Minor'],
+        videoQuery: 'Procyon star',
+        desc: 'Яркая звезда в созвездии Малого Пса.'
+      },
+      {
+        id: 'achernar', name: 'Ахернар (α Эридана)', tag: 'Хаббл • Быстровращающаяся',
+        ra: 24.4285, dec: -57.2367, minFov: 0.05, angDeg: 0.005,
+        photoQueries: ['Achernar star Hubble', 'Achernar Eridanus'],
+        videoQuery: 'Achernar star',
+        desc: 'Яркая звезда на конце созвездия Эридана.'
+      },
+      {
+        id: 'canopus', name: 'Канопус (α Киля)', tag: 'Хаббл • Сверхгигант',
+        ra: 95.9879, dec: -52.6957, minFov: 0.05, angDeg: 0.005,
+        photoQueries: ['Canopus star Hubble', 'Canopus Carina'],
+        videoQuery: 'Canopus star',
+        desc: 'Вторая по яркости звезда ночного неба.'
+      },
+      {
+        id: 'alphacen', name: 'Альфа Центавра A (Толиман)', tag: 'Хаббл • Ближайшая система',
+        ra: 219.9021, dec: -60.834, minFov: 0.05, angDeg: 0.01,
+        photoQueries: ['Alpha Centauri Hubble', 'Alpha Centauri star'],
+        videoQuery: 'Alpha Centauri',
+        desc: 'Ближайшая к Солнцу звёздная система.'
+      },
+      {
+        id: 'proxima', name: 'Проксима Центавра', tag: 'Хаббл • Ближайшая звезда',
+        ra: 217.429, dec: -62.6795, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Proxima Centauri Hubble', 'Proxima Centauri star'],
+        videoQuery: 'Proxima Centauri',
+        desc: 'Ближайшая к Солнцу звезда (красный карлик).'
+      },
+      {
+        id: 'barnard', name: 'Звезда Барнарда', tag: 'Хаббл • Красный карлик',
+        ra: 269.4521, dec: 4.6933, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Barnard\'s Star Hubble', 'Barnard star'],
+        videoQuery: 'Barnard\'s Star',
+        desc: 'Одна из ближайших звёзд, быстро движется по небу.'
+      },
+      {
+        id: 'wolf359', name: 'Вольф 359', tag: 'Хаббл • Красный карлик',
+        ra: 164.1205, dec: 7.0147, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Wolf 359 star Hubble', 'Wolf 359'],
+        videoQuery: 'Wolf 359',
+        desc: 'Тусклый красный карлик в созвездии Льва.'
+      },
+      {
+        id: 'lalande', name: 'Лаланд 21185', tag: 'Хаббл • Красный карлик',
+        ra: 165.8341, dec: 35.9699, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Lalande 21185 Hubble', 'Lalande 21185 star'],
+        videoQuery: 'Lalande 21185',
+        desc: 'Ближайшая к Солнцу звезда в созвездии Большой Медведицы.'
+      },
+      {
+        id: 'luyten', name: 'Звезда Лейтена', tag: 'Хаббл • Красный карлик',
+        ra: 111.852, dec: 5.2256, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Luyten\'s Star Hubble', 'Luyten star'],
+        videoQuery: 'Luyten\'s Star',
+        desc: 'Близкий красный карлик в созвездии Малого Пса.'
+      },
+      {
+        id: 'ross128', name: 'Росс 128', tag: 'Хаббл • Красный карлик',
+        ra: 176.9383, dec: 0.8047, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['Ross 128 star Hubble', 'Ross 128'],
+        videoQuery: 'Ross 128',
+        desc: 'Близкий красный карлик в созвездии Девы.'
+      },
+      {
+        id: 'trappist1', name: 'TRAPPIST-1', tag: 'Хаббл • Ультрахолодный карлик',
+        ra: 346.6224, dec: -5.0413, minFov: 0.05, angDeg: 0.002,
+        photoQueries: ['TRAPPIST-1 star Hubble', 'TRAPPIST-1'],
+        videoQuery: 'TRAPPIST-1',
+        desc: 'Ультрахолодный карлик с семью экзопланетами.'
       }
     ];
 
@@ -407,7 +750,6 @@
         this.camera = new THREE.PerspectiveCamera(78, 1, 0.1, 5000);
         this.camera.rotation.order = 'YXZ';
 
-        // Звёздный фон
         const starGeo = new THREE.BufferGeometry();
         const starPos = [];
         for (let i = 0; i < 3500; i++) {
@@ -428,7 +770,6 @@
         this.stars = new THREE.Points(starGeo, starMat);
         this.scene.add(this.stars);
 
-        // Клавиатура
         window.addEventListener('keydown', (e) => {
           if (!this.active) return;
           if (e.code === 'Space' || e.key === ' ') e.preventDefault();
@@ -440,7 +781,6 @@
           this.keys[e.key.toLowerCase()] = false;
         });
 
-        // Мышь — обзор
         let dragging = false, lastX = 0, lastY = 0;
         this.canvas.addEventListener('mousedown', (e) => {
           dragging = true; lastX = e.clientX; lastY = e.clientY;
@@ -456,14 +796,12 @@
           this.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.pitch));
         });
 
-        // Колесо — скорость
         this.canvas.addEventListener('wheel', (e) => {
           if (!this.active) return;
           this.speed = Math.max(8, Math.min(300, this.speed * (e.deltaY > 0 ? 0.9 : 1.1)));
           e.preventDefault();
         }, { passive: false });
 
-        // Ресайз
         window.addEventListener('resize', () => this.resize());
 
         this.initialized = true;
@@ -505,7 +843,6 @@
           throw new Error('CORS: не удалось прочитать пиксели изображения');
         }
 
-        // Убираем старую туманность
         if (this.particles) {
           this.scene.remove(this.particles);
           this.particles.geometry.dispose();
@@ -536,12 +873,10 @@
             for (let k = 0; k < count; k++) {
               const px = (u - 0.5) * SCALE + (Math.random() - 0.5) * SCALE * 0.03;
               const py = -(v - 0.5) * SCALE + (Math.random() - 0.5) * SCALE * 0.03;
-              // Толщина: яркие области объёмнее
               const depthMul = 0.25 + brightness * 0.9;
               const pz = (Math.random() - 0.5) * DEPTH * depthMul;
 
               positions.push(px, py, pz);
-              // Небольшой разброс цвета
               const cj = 0.85 + Math.random() * 0.3;
               colors.push(r * cj, g * cj, b * cj);
               sizes.push(1.2 + brightness * 2.5 + Math.random() * 1.5);
@@ -594,7 +929,6 @@
       },
 
       resetCamera() {
-        // Стартовая позиция — снаружи туманности
         const dist = this.nebulaScale * 1.3;
         this.camera.position.set(0, 0, dist);
         this.camera.rotation.set(0, 0, 0);
@@ -611,7 +945,6 @@
           this.name = name;
           document.getElementById('fh-title').innerText = name;
 
-          // Скрываем 2D-слои
           this.canvas.style.display = 'block';
           document.getElementById('aladin-lite-div').style.visibility = 'hidden';
           document.getElementById('celestial-anchor').style.display = 'none';
@@ -666,7 +999,6 @@
 
           const dt = Math.min(clock.getDelta(), 0.1);
 
-          // Движение
           const fwd = (this.keys['w'] ? 1 : 0) - (this.keys['s'] ? 1 : 0);
           const str = (this.keys['d'] ? 1 : 0) - (this.keys['a'] ? 1 : 0);
           const vert = (this.keys['e'] ? 1 : 0) - (this.keys['q'] ? 1 : 0);
@@ -687,13 +1019,11 @@
             this.camera.position.add(move);
           }
 
-          // Поворот
           this.camera.rotation.y = this.yaw;
           this.camera.rotation.x = this.pitch;
 
           this.renderer.render(this.scene, this.camera);
 
-          // HUD
           const dist = this.camera.position.length();
           document.getElementById('fh-speed').innerText = Math.round(this.speed * boost);
           document.getElementById('fh-dist').innerText = Math.round(dist);
@@ -703,8 +1033,10 @@
     };
 
     // ============================================================
-    // ОСНОВНОЕ ПРИЛОЖЕНИЕ (2D-режим)
+    // ОСНОВНОЕ ПРИЛОЖЕНИЕ
     // ============================================================
+    const BAD_WORDS = /(diagram|illustration|artist|concept|drawing|chart|label|annotat|labell|scheme|infographic|comparison|timeline|logo|icon|svg|map|graph|plot|poster|cutout|spectrum|orbit|trajectory|light.?curve|caption|text|letter|font)/i;
+
     const App = {
       aladin: null,
       cur: OBJECTS[0],
@@ -716,6 +1048,7 @@
       virtualFov: 36,
       currentSurvey: 'CDS/P/DSS2/color',
       expectedAladinFov: 36,
+      mediaAspect: 1,
 
       init() {
         this.renderList();
@@ -725,12 +1058,24 @@
           const go = () => {
             this.aladin = A.aladin('#aladin-lite-div', {
               survey: 'CDS/P/DSS2/color', projection: 'TAN', fov: this.wideFov,
-              target: '83.6331 22.0145', showReticle: true, showZoomControl: true,
+              target: '83.6331 22.0145', showReticle: false, showZoomControl: false,
               showFullscreenControl: false, showLayersControl: false, showGotoControl: false, showFrame: false
             });
             this.currentSurvey = 'CDS/P/DSS2/color';
+
             const vp = document.getElementById('space-viewport');
-            vp.addEventListener('wheel', () => { this.animating = false; }, { passive: true });
+            vp.addEventListener('wheel', (e) => {
+              if (NebulaFlight.active) return;
+              e.preventDefault();
+              e.stopPropagation();
+              this.animating = false;
+              const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+              let newFov = this.virtualFov * factor;
+              newFov = Math.max(this.cur.minFov, Math.min(this.wideFov, newFov));
+              this.virtualFov = newFov;
+              this.applyVirtualFov();
+            }, { passive: false, capture: true });
+
             vp.addEventListener('touchstart', () => { this.animating = false; }, { passive: true });
             this.loop();
             this.select(OBJECTS[0], true);
@@ -746,33 +1091,69 @@
         this.currentSurvey = surveyId;
         document.querySelectorAll('.survey-btn').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
-        const sliderVal = Number(document.getElementById('zoom-slider').value);
-        this.onSlider(sliderVal);
+        this.applyVirtualFov();
+      },
+
+      applyVirtualFov() {
+        if (!this.aladin) return;
+        const aladinMin = SURVEY_MIN_FOV[this.currentSurvey] || 0.25;
+        const clamped = Math.max(this.virtualFov, aladinMin);
+        this.aladin.setFoV(clamped);
+        this.expectedAladinFov = this.aladin.getFoV()[0];
       },
 
       async fetchMedia(obj) {
         if (this.cache[obj.id]) return this.cache[obj.id];
 
-        const photoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:bitmap+${encodeURIComponent(obj.photoQuery || obj.name)}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=1400&format=json&origin=*`;
-        const videoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:video+${encodeURIComponent(obj.videoQuery || obj.photoQuery || obj.name)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url&format=json&origin=*`;
-
+        const queries = obj.photoQueries || [obj.photoQuery || obj.name];
         let photos = [];
         let videos = [];
 
-        try {
-          const [pRes, vRes] = await Promise.all([fetch(photoUrl), fetch(videoUrl)]);
-          const [pData, vData] = await Promise.all([pRes.json(), vRes.json()]);
+        const requestList = async (searchStr, isVideo) => {
+          const type = isVideo ? 'video' : 'bitmap';
+          const url = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:${type}+${encodeURIComponent(searchStr)}&gsrnamespace=6&gsrlimit=15&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1600&format=json&origin=*`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+          return pages.map(p => {
+            const info = p.imageinfo && p.imageinfo[0];
+            if (!info) return null;
+            return {
+              title: p.title || '',
+              url: info.thumburl || info.url,
+              origUrl: info.url,
+              width: info.width || info.thumbwidth || 0,
+              height: info.height || info.thumbheight || 0,
+              mime: info.mime || ''
+            };
+          }).filter(Boolean);
+        };
 
-          const pPages = (pData.query && pData.query.pages) ? Object.values(pData.query.pages) : [];
-          photos = pPages
-            .map(p => p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url))
-            .filter(Boolean);
+        for (const q of queries) {
+          try {
+            const items = await requestList(q, false);
+            const clean = items.filter(it => {
+              if (!/^image\/(jpeg|png|webp)/i.test(it.mime)) return false;
+              if (it.width < 700 || it.height < 450) return false;
+              if (BAD_WORDS.test(it.title) || BAD_WORDS.test(it.url)) return false;
+              return true;
+            });
+            if (clean.length) {
+              clean.sort((a, b) => (b.width * b.height) - (a.width * a.height));
+              photos = clean.map(c => c.url);
+              break;
+            }
+          } catch (e) {}
+        }
 
-          const vPages = (vData.query && vData.query.pages) ? Object.values(vData.query.pages) : [];
-          videos = vPages
-            .map(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].url)
-            .filter(Boolean);
-        } catch (e) {}
+        if (obj.videoQuery) {
+          try {
+            const items = await requestList(obj.videoQuery, true);
+            videos = items
+              .filter(it => /^video\//i.test(it.mime) && !BAD_WORDS.test(it.title))
+              .map(it => it.origUrl || it.url);
+          } catch (e) {}
+        }
 
         const resObj = { photos, videos };
         this.cache[obj.id] = resObj;
@@ -780,7 +1161,6 @@
       },
 
       async select(obj, dive = true) {
-        // Если открыт 3D-полёт — выходим
         if (NebulaFlight.active) NebulaFlight.exit();
 
         this.cur = obj;
@@ -788,6 +1168,7 @@
         this.idx = 0;
         this.virtualFov = this.wideFov;
         this.expectedAladinFov = this.wideFov;
+        this.mediaAspect = 1;
 
         document.querySelectorAll('.obj-card').forEach(el => el.classList.remove('active'));
         const card = document.getElementById('c-' + obj.id);
@@ -796,16 +1177,16 @@
         document.getElementById('comp-desc').innerText = obj.desc;
         document.getElementById('tel-status').innerText = 'поиск кадра...';
 
-        // Кнопка 3D-полёта — только для туманностей
         document.getElementById('btn-3d').style.display = obj.isNebula ? 'inline-flex' : 'none';
 
         if (this.aladin) {
           this.aladin.gotoRaDec(obj.ra, obj.dec);
           if (dive) {
-            this.aladin.setFoV(this.wideFov);
             this.virtualFov = this.wideFov;
-            this.expectedAladinFov = this.aladin.getFoV()[0];
+            this.applyVirtualFov();
             setTimeout(() => this.smoothZoom(this.wideFov, obj.minFov, 3200), 120);
+          } else {
+            this.applyVirtualFov();
           }
         }
 
@@ -830,13 +1211,25 @@
         const vidEl = document.getElementById('real-video');
         const statusEl = document.getElementById('tel-status');
 
+        this.mediaAspect = 1;
+
         if (media.photos.length > 0) {
+          imgEl.onload = () => {
+            if (imgEl.naturalWidth && imgEl.naturalHeight) {
+              this.mediaAspect = imgEl.naturalWidth / imgEl.naturalHeight;
+            }
+          };
           imgEl.src = media.photos[this.idx % media.photos.length];
         } else {
           imgEl.removeAttribute('src');
         }
 
         if (this.mode === 'video' && media.videos.length > 0) {
+          vidEl.onloadedmetadata = () => {
+            if (vidEl.videoWidth && vidEl.videoHeight) {
+              this.mediaAspect = vidEl.videoWidth / vidEl.videoHeight;
+            }
+          };
           vidEl.src = media.videos[this.idx % media.videos.length];
           vidEl.style.display = 'block';
           imgEl.style.display = 'none';
@@ -879,8 +1272,7 @@
           const ease = 1 - Math.pow(1 - p, 3);
           const vFov = fromFov * Math.pow(toFov / fromFov, ease);
           this.virtualFov = vFov;
-          this.aladin.setFoV(vFov);
-          this.expectedAladinFov = this.aladin.getFoV()[0];
+          this.applyVirtualFov();
           if (p < 1) requestAnimationFrame(step);
           else this.animating = false;
         };
@@ -894,8 +1286,7 @@
         const targetFov = this.wideFov * Math.pow(this.cur.minFov / this.wideFov, p);
         this.virtualFov = targetFov;
         this.aladin.gotoRaDec(this.cur.ra, this.cur.dec);
-        this.aladin.setFoV(targetFov);
-        this.expectedAladinFov = this.aladin.getFoV()[0];
+        this.applyVirtualFov();
       },
 
       dive() {
@@ -918,7 +1309,8 @@
             const [ra, dec] = this.aladin.getRaDec();
             this.select({
               id: 's_' + Date.now(), name: q, ra, dec, minFov: 0.09, angDeg: 0.05,
-              photoQuery: q + ' Hubble', videoQuery: q,
+              photoQueries: [q + ' Hubble', q],
+              videoQuery: q,
               desc: 'Бесшовный снимок объекта ' + q
             }, true);
           },
@@ -952,20 +1344,20 @@
             return;
           }
           if (this.aladin && this.cur) {
-            if (!this.animating) {
-              const actualFov = this.aladin.getFoV()[0];
-              if (Math.abs(actualFov - this.expectedAladinFov) > 0.005) {
-                this.virtualFov = actualFov;
-                this.expectedAladinFov = actualFov;
-              }
+            const aladinMin = SURVEY_MIN_FOV[this.currentSurvey] || 0.25;
+            const actualFov = this.aladin.getFoV()[0];
+            if (actualFov < aladinMin - 0.0001) {
+              this.aladin.setFoV(aladinMin);
             }
 
             const vFov = Math.max(this.virtualFov, this.cur.minFov);
-            const aladinMin = SURVEY_MIN_FOV[this.currentSurvey] || 0.25;
 
             const [ra, dec] = this.aladin.getRaDec();
             document.getElementById('tel-zoom').innerText = Math.max(1, Math.round(60 / vFov)) + 'x';
-            document.getElementById('tel-fov').innerText = vFov < 1 ? (vFov * 60).toFixed(1) + "'" : vFov.toFixed(1) + "°";
+            const fovText = vFov < 0.1
+              ? (vFov * 3600).toFixed(0) + '"'
+              : (vFov < 1 ? (vFov * 60).toFixed(1) + "'" : vFov.toFixed(1) + "°");
+            document.getElementById('tel-fov').innerText = fovText;
             document.getElementById('tel-coords').innerText = `${ra.toFixed(2)}°, ${dec.toFixed(2)}°`;
 
             const p = Math.max(0, Math.min(1, (Math.log(this.wideFov) - Math.log(vFov)) / (Math.log(this.wideFov) - Math.log(this.cur.minFov))));
@@ -982,17 +1374,23 @@
 
             const media = this.cache[this.cur.id];
             const hasMedia = media && (media.photos.length > 0 || media.videos.length > 0);
-            const effectiveDeepZoom = hasMedia ? deepZoom : 0;
+            const effectiveDeep = hasMedia ? deepZoom : 0;
 
-            const baseBright = 115 - p * 52;
-            const fadeFactor = 1 - effectiveDeepZoom * 0.97;
-            sky.style.filter = `brightness(${Math.round(baseBright * fadeFactor)}%) contrast(${Math.round(115 + p * 28)}%) saturate(125%)`;
+            sky.style.opacity = (1 - effectiveDeep * 0.86).toFixed(2);
+            sky.style.filter = `brightness(${Math.round(105 - p * 18)}%) contrast(${Math.round(108 + p * 15)}%) saturate(120%)`;
 
             const screenW = vp.clientWidth || 800;
+            const screenH = vp.clientHeight || 600;
             const rawPx = ((this.cur.angDeg || 0.05) / vFov) * screenW;
-            const sz = Math.max(14, Math.min(screenW * 1.5, rawPx));
-            anchor.style.width = sz + 'px';
-            anchor.style.height = sz + 'px';
+            const maxDim = Math.max(screenW, screenH) * 1.35;
+            const sz = Math.max(24, Math.min(maxDim, rawPx));
+
+            const aspect = this.mediaAspect || 1;
+            let w, h;
+            if (aspect >= 1) { w = sz; h = sz / aspect; }
+            else { h = sz; w = sz * aspect; }
+            anchor.style.width = w + 'px';
+            anchor.style.height = h + 'px';
 
             const pix = this.aladin.world2pix(this.cur.ra, this.cur.dec);
             anchor.style.left = (pix && !isNaN(pix[0])) ? pix[0] + 'px' : '50%';
