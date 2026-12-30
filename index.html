@@ -110,12 +110,11 @@
 
     /* ЭКРАН КОСМОСА — БЕСШОВНЫЙ НА 100% ОКНА */
     #space-viewport { flex: 1; position: relative; height: 100%; background: #000; overflow: hidden; }
-    #aladin-lite-div { width: 100%; height: 100%; filter: contrast(115%) brightness(105%) saturate(120%); }
+    #aladin-lite-div { width: 100%; height: 100%; filter: contrast(118%) brightness(108%) saturate(125%); }
 
-    /* Скрываем лишние стандартные элементы интерфейса Aladin, чтобы ничего не перекрывало обзор */
     .aladin-box, .aladin-location, .aladin-fov, .aladin-goto-box { display: none !important; }
 
-    /* ОБЪЕКТ В НЕБЕ, КОТОРЫЙ ПРИВЯЗАН К КООРДИНАТАМ И УВЕЛИЧИВАЕТСЯ ПО-НАСТОЯЩЕМУ */
+    /* ОБЪЕКТ В СЕРДЦЕВИНЕ НЕБА БЕЗ ЧЁРНОЙ ТЕНИ ПО КРАЯМ */
     #celestial-body-anchor {
       position: absolute;
       left: 50%;
@@ -126,20 +125,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      mix-blend-mode: screen;
       will-change: left, top, width, height;
     }
 
-    /* Дальнее свечение объекта, когда он ещё маленький издалека */
     #celestial-glow {
       position: absolute;
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(56,189,248,0.55) 28%, rgba(56,189,248,0) 70%);
+      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(56,189,248,0.5) 30%, rgba(56,189,248,0) 70%);
       pointer-events: none;
     }
 
-    /* Сама реальная фотография или видео объекта в его настоящем угловом масштабе */
+    /* Прозрачное слияние кадра с туманностью без затемнения фона */
     #celestial-media-wrap {
       width: 100%;
       height: 100%;
@@ -147,8 +146,8 @@
       overflow: hidden;
       background-size: cover;
       background-position: center;
-      box-shadow: inset 0 0 32px 18px #000;
-      mix-blend-mode: lighten;
+      mix-blend-mode: screen;
+      filter: contrast(135%) brightness(105%);
     }
 
     #celestial-video {
@@ -156,6 +155,8 @@
       height: 100%;
       object-fit: cover;
       display: none;
+      mix-blend-mode: screen;
+      filter: contrast(140%) brightness(105%);
     }
 
     #zen-exit-btn {
@@ -322,7 +323,7 @@
     <!-- ЕДИНАЯ БЕСШОВНАЯ ЗВЁЗДНАЯ КАРТА -->
     <div id="aladin-lite-div"></div>
 
-    <!-- ОБЪЕКТ В НЕБЕ, ПРИВЯЗАННЫЙ К КООРДИНАТАМ (ДАЛЕКО = ТОЧКА, БЛИЗКО = ДЕТАЛЬНЫЙ ОБЪЕКТ) -->
+    <!-- ЯДРО ОБЪЕКТА В СЕРДЦЕВИНЕ ТУМАННОСТИ/ГАЛАКТИКИ -->
     <div id="celestial-body-anchor">
       <div id="celestial-glow"></div>
       <div id="celestial-media-wrap">
@@ -343,7 +344,7 @@
         <span id="comp-title">Загрузка бесшовной карты...</span>
         <span id="comp-clarity">Масштаб: Издалека</span>
       </div>
-      <div id="comp-desc">Издалека объект виден как далёкая светящаяся звезда в космосе. Приближай — и он вырастет до чётких деталей.</div>
+      <div id="comp-desc">Издалека объект виден как далёкая светящаяся звезда в космосе. Приближай — и он вырастет внутри туманности.</div>
 
       <div class="zoom-slider-box">
         <div class="zoom-slider-top">
@@ -369,25 +370,26 @@
       {
         id: 'crab', type: 'pulsar', hasVideo: true, tag: '🎬 Видео • Пульсар',
         name: 'Пульсар в Крабе (PSR B0531+21)',
-        ra: 83.6331, dec: 22.0145, angularSizeDeg: 0.10, minFov: 0.08, dist: '6 500 св. лет', hz: 30.2,
+        // Координаты строго в сердцевине Крабовидной туманности, размер ядра 0.028° чтобы не закрывать саму туманность!
+        ra: 83.6331, dec: 22.0145, angularSizeDeg: 0.028, minFov: 0.08, dist: '6 500 св. лет', hz: 30.2,
         fallbackPhoto: ENDPOINTS.wikiBase + '0/00/Crab_Nebula.jpg/1024px-Crab_Nebula.jpg',
         nasaQuery: 'Crab Nebula pulsar Chandra Hubble',
         nasaVideoQuery: 'Crab Nebula Chandra timelapse',
-        desc: 'Пульсар в центре Крабовидной туманности. Издалека виден как туманная звёздочка, при приближении — кольца ударной волны и джет.'
+        desc: 'Нейтронная звезда в самой сердцевине Крабовидной туманности. Вокруг видны волокна самой туманности, а в центре пульсирует рентгеновское ядро.'
       },
       {
         id: 'vela', type: 'pulsar', hasVideo: true, tag: '🎬 Видео • Пульсар',
         name: 'Пульсар Вела (Vela Pulsar)',
-        ra: 128.8361, dec: -45.1764, angularSizeDeg: 0.14, minFov: 0.11, dist: '960 св. лет', hz: 11.2,
+        ra: 128.8361, dec: -45.1764, angularSizeDeg: 0.045, minFov: 0.11, dist: '960 св. лет', hz: 11.2,
         fallbackPhoto: ENDPOINTS.wikiBase + '8/87/Vela_Pulsar_jet.jpg/1024px-Vela_Pulsar_jet.jpg',
         nasaQuery: 'Vela Pulsar Chandra jet',
         nasaVideoQuery: 'Vela Pulsar jet Chandra movie',
-        desc: 'Рентгеновский таймлапс телескопа «Чандра»: при приближении виден изгибающийся выброс плазмы длиной полсветового года.'
+        desc: 'Рентгеновский таймлапс телескопа «Чандра»: в центре остатка сверхновой виден изгибающийся выброс плазмы.'
       },
       {
         id: 'hand', type: 'pulsar', hasVideo: false, tag: 'Пульсар • 6.6 Гц',
         name: 'Пульсар «Рука Бога» (PSR B1509-58)',
-        ra: 228.4818, dec: -59.1358, angularSizeDeg: 0.18, minFov: 0.14, dist: '17 000 св. лет', hz: 6.6,
+        ra: 228.4818, dec: -59.1358, angularSizeDeg: 0.06, minFov: 0.14, dist: '17 000 св. лет', hz: 6.6,
         fallbackPhoto: ENDPOINTS.wikiBase + 'c/c8/PSR_B1509-58.jpg/1024px-PSR_B1509-58.jpg',
         nasaQuery: 'PSR B1509-58 Chandra Hand',
         desc: 'Молодой пульсар диаметром 19 км, создавший вокруг себя гигантскую рентгеновскую туманность в форме руки.'
@@ -395,7 +397,7 @@
       {
         id: 'v838', type: 'star', hasVideo: true, tag: '🎬 Видео • Звезда',
         name: 'Звезда V838 Единорога (Световое эхо)',
-        ra: 106.0205, dec: -3.8470, angularSizeDeg: 0.08, minFov: 0.06, dist: '20 000 св. лет', hz: 0,
+        ra: 106.0205, dec: -3.8470, angularSizeDeg: 0.032, minFov: 0.06, dist: '20 000 св. лет', hz: 0,
         fallbackPhoto: ENDPOINTS.wikiBase + '3/3c/V838_Monocerotis_expansion.jpg/1024px-V838_Monocerotis_expansion.jpg',
         nasaQuery: 'V838 Monocerotis light echo Hubble',
         nasaVideoQuery: 'V838 Monocerotis Hubble light echo',
@@ -404,7 +406,7 @@
       {
         id: 'wr124', type: 'star', hasVideo: false, tag: 'Звезда • JWST',
         name: 'Звезда Вольфа — Райе WR 124',
-        ra: 297.8108, dec: 30.8658, angularSizeDeg: 0.07, minFov: 0.055, dist: '15 000 св. лет', hz: 0,
+        ra: 297.8108, dec: 30.8658, angularSizeDeg: 0.03, minFov: 0.055, dist: '15 000 св. лет', hz: 0,
         fallbackPhoto: ENDPOINTS.wikiBase + 'c/c8/Webb_spots_rare_prelude_to_supernova_%28WR_124%29.jpg/1024px-Webb_spots_rare_prelude_to_supernova_%28WR_124%29.jpg',
         nasaQuery: 'WR 124 Webb',
         desc: 'Массивная горячая звезда на пороге взрыва сверхновой, окружённая светящимся ореолом сброшенного газа.'
@@ -412,16 +414,16 @@
       {
         id: 'm87', type: 'bh', hasVideo: true, tag: '🎬 Видео • Чёрная дыра',
         name: 'Чёрная дыра M87* (Движение джета)',
-        ra: 187.7059, dec: 12.3911, angularSizeDeg: 0.05, minFov: 0.04, dist: '53.5 млн св. лет', hz: 0,
+        ra: 187.7059, dec: 12.3911, angularSizeDeg: 0.018, minFov: 0.04, dist: '53.5 млн св. лет', hz: 0,
         fallbackPhoto: ENDPOINTS.wikiBase + '3/39/M87_jet.jpg/1024px-M87_jet.jpg',
         nasaQuery: 'M87 black hole jet Hubble',
         nasaVideoQuery: 'M87 jet Hubble movie',
-        desc: 'При максимальном приближении к ядру галактики M87 проступает реальный таймлапс выброса релятивистской плазмы.'
+        desc: 'В самом ядре гигантской эллиптической галактики M87 проступает реальный таймлапс выброса релятивистской плазмы.'
       },
       {
         id: 'casa', type: 'bh', hasVideo: true, tag: '🎬 Видео • Сверхновая',
         name: 'Кассиопея A (Расширение взрыва)',
-        ra: 350.8500, dec: 58.8150, angularSizeDeg: 0.11, minFov: 0.09, dist: '11 000 св. лет', hz: 0,
+        ra: 350.8500, dec: 58.8150, angularSizeDeg: 0.05, minFov: 0.09, dist: '11 000 св. лет', hz: 0,
         fallbackPhoto: ENDPOINTS.wikiBase + '3/30/Cassiopeia_A_Spitzer_Hubble_Chandra.jpg/1024px-Cassiopeia_A_Spitzer_Hubble_Chandra.jpg',
         nasaQuery: 'Cassiopeia A Webb Chandra',
         nasaVideoQuery: 'Cassiopeia A expansion Chandra',
@@ -430,15 +432,15 @@
       {
         id: 'pillars', type: 'nebula', hasVideo: false, tag: 'Туманность • JWST',
         name: 'Столпы Творения (Туманность Орёл)',
-        ra: 274.7007, dec: -13.8072, angularSizeDeg: 0.12, minFov: 0.09, dist: '6 500 св. лет', hz: 0,
+        ra: 274.7007, dec: -13.8072, angularSizeDeg: 0.06, minFov: 0.09, dist: '6 500 св. лет', hz: 0,
         fallbackPhoto: ENDPOINTS.wikiBase + 'b/b2/Pillars_of_Creation_%28NIRCam_Image%29.png/1024px-Pillars_of_Creation_%28NIRCam_Image%29.png',
         nasaQuery: 'Pillars of Creation Webb',
-        desc: 'Знаменитые газопылевые колонны, внутри которых прямо сейчас рождаются новые звёзды.'
+        desc: 'Знаменитые газопылевые колонны в центре туманности Орёл, внутри которых рождаются новые звёзды.'
       },
       {
         id: 'carina', type: 'nebula', hasVideo: false, tag: 'Туманность • JWST',
         name: 'Туманность Киля — Космические скалы',
-        ra: 159.3396, dec: -58.6272, angularSizeDeg: 0.18, minFov: 0.14, dist: '7 600 св. лет', hz: 0,
+        ra: 159.3396, dec: -58.6272, angularSizeDeg: 0.08, minFov: 0.14, dist: '7 600 св. лет', hz: 0,
         fallbackPhoto: ENDPOINTS.wikiBase + 'd/d0/Carina_Nebula_by_JWST.jpg/1024px-Carina_Nebula_by_JWST.jpg',
         nasaQuery: 'Cosmic Cliffs Carina Webb',
         desc: 'Сверхчёткий инфракрасный снимок телескопа «Джеймс Уэбб».'
@@ -446,7 +448,7 @@
       {
         id: 'whirlpool', type: 'galaxy', hasVideo: false, tag: 'Галактика • JWST',
         name: 'Галактика Водоворот (M51)',
-        ra: 202.4696, dec: 47.1952, angularSizeDeg: 0.16, minFov: 0.13, dist: '23 млн св. лет', hz: 0,
+        ra: 202.4696, dec: 47.1952, angularSizeDeg: 0.08, minFov: 0.13, dist: '23 млн св. лет', hz: 0,
         fallbackPhoto: ENDPOINTS.wikiBase + 'd/db/Messier51_sRGB.jpg/1024px-Messier51_sRGB.jpg',
         nasaQuery: 'Whirlpool Galaxy M51 Webb Hubble',
         desc: 'Спиральная галактика с чётко выраженными рукавами.'
@@ -483,8 +485,6 @@
         try {
           await this.loadEngineScript();
           const startMap = () => {
-            // Единая бесшовная полнонебесная цветная карта DSS2 (никаких рваных кусков и серых пятен!)
-            // projection: 'TAN' убирает серый круг вокруг неба и заполняет весь экран звёздами
             this.aladin = A.aladin('#aladin-lite-div', {
               survey: 'CDS/P/DSS2/color',
               projection: 'TAN',
@@ -679,12 +679,12 @@
             this.selectObject({
               id: 'search_' + Date.now(),
               name: q,
-              ra, dec, angularSizeDeg: 0.11, minFov: 0.09,
+              ra, dec, angularSizeDeg: 0.04, minFov: 0.09,
               dist: 'Каталог SIMBAD',
               nasaQuery: q,
               fallbackQuery: 'nebula galaxy Hubble',
               nasaVideoQuery: q,
-              desc: `Объект ${q} на единой карте неба. Издалека виден как звёздочка, при приближении — детальный кадр.`
+              desc: `Объект ${q} на единой карте неба.`
             }, true);
           },
           error: () => {
@@ -693,7 +693,6 @@
         });
       },
 
-      // ФИЗИЧЕСКАЯ ПРИВЯЗКА ОБЪЕКТА К КООРДИНАТАМ НЕБА (ДАЛЕКО = МАЛЕНЬКАЯ ТОЧКА, БЛИЗКО = БОЛЬШОЙ ОБЪЕКТ)
       startCelestialSyncLoop() {
         const anchor = document.getElementById('celestial-body-anchor');
         const glow = document.getElementById('celestial-glow');
@@ -707,7 +706,6 @@
             let fov = this.aladin.getFoV()[0];
             const minFov = this.currentObj.minFov || 0.09;
 
-            // Жёсткий упор максимального приближения
             if (fov < minFov) {
               fov = minFov;
               this.aladin.setFoV(minFov);
@@ -719,32 +717,28 @@
             document.getElementById('tel-fov').innerText = fov < 1 ? (fov * 60).toFixed(2) + "'" : fov.toFixed(2) + "°";
             document.getElementById('tel-coords').innerText = `${ra.toFixed(3)}°, ${dec.toFixed(3)}°`;
 
-            // Вычисляем реальную позицию объекта в пикселях на небе (двигается вместе со звёздами!)
             const pix = this.aladin.world2pix(this.currentObj.ra, this.currentObj.dec);
             if (pix && !isNaN(pix[0]) && !isNaN(pix[1])) {
               anchor.style.display = 'flex';
               anchor.style.left = pix[0] + 'px';
               anchor.style.top = pix[1] + 'px';
 
-              // Вычисляем физический размер объекта в пикселях исходя из его углового размера в небе
+              // Точный угловой масштаб ядра внутри туманности (не перекрывает туманность вокруг!)
               const screenW = viewport.clientWidth || 800;
-              const objAngSize = this.currentObj.angularSizeDeg || 0.11;
+              const objAngSize = this.currentObj.angularSizeDeg || 0.035;
               const rawPixelSize = (objAngSize / fov) * screenW;
 
-              // Минимальный размер точки издалека = 14px (чтобы светился как далёкая звезда)
-              const sizePx = Math.max(14, Math.min(screenW * 0.85, rawPixelSize));
+              const sizePx = Math.max(10, Math.min(screenW * 0.48, rawPixelSize));
               anchor.style.width = sizePx + 'px';
               anchor.style.height = sizePx + 'px';
 
-              // Когда объект маленький (< 35px) — светится как точка/облачко, когда крупный — виден сам кадр
-              const detailRatio = Math.max(0, Math.min(1, (sizePx - 18) / 140));
+              const detailRatio = Math.max(0, Math.min(1, (sizePx - 14) / 75));
               glow.style.opacity = (1 - detailRatio * 0.85).toFixed(2);
               mediaWrap.style.opacity = detailRatio.toFixed(2);
             } else {
               anchor.style.display = 'none';
             }
 
-            // Прогресс ползунка зума
             const logMax = Math.log(this.wideFov);
             const logMin = Math.log(minFov);
             const logCur = Math.log(Math.min(this.wideFov, Math.max(minFov, fov)));
@@ -757,7 +751,7 @@
             if (pct >= 98) {
               limitBadge.style.display = 'flex';
               limitBadge.innerText = (this.currentHasVideo && this.preferVideo)
-                ? '🎬 МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • ЖИВОЙ ТАЙМЛАПС'
+                ? '🎬 МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • ЖИВОЙ ТАЙМЛАПС В ЦЕНТРЕ'
                 : '● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • ПРЕДЕЛ ОПТИКИ';
               clarityLabel.innerText = 'Масштаб: Вплотную (MAX)';
             } else {
@@ -806,12 +800,12 @@
               name: cleanName,
               ra: row[1],
               dec: row[2],
-              angularSizeDeg: 0.11,
+              angularSizeDeg: 0.035,
               minFov: 0.09,
               dist: row[3] || otype,
               nasaQuery: cleanName,
               fallbackQuery: fallbackMap[otype] || 'deep space Hubble',
-              desc: `Реальный объект из базы SIMBAD (${row[3] || otype}). Издалека виден как звёздочка, при приближении раскрывается снимок обсерватории.`
+              desc: `Реальный объект из базы SIMBAD (${row[3] || otype}). Издалека виден как звёздочка, при приближении раскрывается в центре.`
             };
           });
 
@@ -829,7 +823,7 @@
             </div>
           `).join('');
         } catch (err) {
-          statusEl.innerText = 'Ошибка связи с сервером SIMBAD. Проверьте интернет.';
+          statusEl.innerText = 'Ошибка связи с сервером SIMBAD.';
         }
       }
     };
@@ -904,7 +898,7 @@
         if (!logs.length) { el.innerHTML = 'Журнал пуст.'; return; }
         el.innerHTML = logs.map((l, i) => `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
-            <span style="color:#fff; cursor:pointer;" onclick="TelescopeReality.selectObject({name:'${l.name.replace(/'/g, "\\'")}', ra:${l.ra}, dec:${l.dec}, angularSizeDeg:0.11, minFov:0.09, nasaQuery:'${l.name.replace(/'/g, "\\'")}', fallbackQuery:'nebula Hubble', desc:'Сохранённая точка'}, true)">📍 ${l.name}</span>
+            <span style="color:#fff; cursor:pointer;" onclick="TelescopeReality.selectObject({name:'${l.name.replace(/'/g, "\\'")}', ra:${l.ra}, dec:${l.dec}, angularSizeDeg:0.035, minFov:0.09, nasaQuery:'${l.name.replace(/'/g, "\\'")}', fallbackQuery:'nebula Hubble', desc:'Сохранённая точка'}, true)">📍 ${l.name}</span>
             <button class="pill" onclick="FlightLog.del(${i})">✕</button>
           </div>
         `).join('');
