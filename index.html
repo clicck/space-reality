@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТЕЛЕСКОП РЕАЛИТИ v10.2 — 62 объекта + 3D</title>
+  <title>ТЕЛЕСКОП РЕАЛИТИ v11.1 — Одно настоящее фото</title>
   <style>
     :root {
       --bg-void: #020306;
@@ -142,6 +142,34 @@
       width: 100%; height: 100%;
     }
 
+    .big-section {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 4px;
+    }
+    .big-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700; color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .big-header span:last-child { color: var(--emerald); font-family: monospace; font-size: 11px; }
+    #big-search { margin-bottom: 6px; }
+    .big-card {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0a1220; border: 1px solid var(--border);
+      border-radius: 5px; padding: 5px 8px; margin-bottom: 3px;
+      cursor: pointer; font-size: 11px;
+    }
+    .big-card:hover { border-color: var(--accent); background: rgba(56,189,248,0.1); }
+    .big-name { color: #fff; font-weight: 600; }
+    .big-mag { color: var(--emerald); font-family: monospace; font-size: 10px; }
+    #big-more {
+      width: 100%; margin-top: 6px; padding: 6px;
+      background: #1e293b; color: #f1f5f9; border: 1px solid #334155;
+      border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    #big-more:hover { background: var(--accent); color: #020617; }
+
     @media (max-width: 820px) {
       body { flex-direction: column; }
       #command-deck { width: 100%; height: 44vh; border-right: none; border-bottom: 1px solid var(--border); }
@@ -156,14 +184,14 @@
     <div class="brand-bar">
       <div>
         <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
-        <div class="brand-sub">● 62 объекта + 3D-полёт v10.2</div>
+        <div class="brand-sub">● Одно настоящее фото v11.1</div>
       </div>
       <button class="btn btn-dark" onclick="document.body.classList.toggle('zen-mode')">⛶ Экран</button>
     </div>
 
     <div class="pane">
       <div class="search-row">
-        <input type="text" id="sky-search" placeholder="Поиск (M1, M87, M31, Sirius...)" onkeydown="if(event.key==='Enter') App.search()" />
+        <input type="text" id="sky-search" placeholder="Поиск (M1, M87, HIP 12345...)" onkeydown="if(event.key==='Enter') App.search()" />
         <button class="btn" onclick="App.search()">НАВЕСТИ</button>
       </div>
 
@@ -175,6 +203,16 @@
       </div>
 
       <div id="catalog-list"></div>
+
+      <div class="big-section">
+        <div class="big-header">
+          <span>🌟 Hipparcos (50 000 звёзд)</span>
+          <span id="big-count">загрузка...</span>
+        </div>
+        <input type="text" id="big-search" placeholder="HIP 12345 / номер / класс..." oninput="App.filterBig(this.value)" />
+        <div id="big-list"></div>
+        <button id="big-more" style="display:none;" onclick="App.loadMoreBig()">Показать ещё 100</button>
+      </div>
     </div>
   </aside>
 
@@ -243,7 +281,8 @@
   <script>
     const API_HOSTS = {
       aladin: ['https://aladin', 'cds', 'unistra', 'fr'].join('.') + '/AladinLite/api/v3/latest/aladin.js',
-      commons: ['https://commons', 'wikimedia', 'org'].join('.') + '/w/api.php'
+      commons: ['https://commons', 'wikimedia', 'org'].join('.') + '/w/api.php',
+      vizier: ['https://tapvizier', 'cds', 'unistra', 'fr'].join('.') + '/TAPVizieR/tap/sync'
     };
 
     const SURVEY_MIN_FOV = {
@@ -254,10 +293,36 @@
     };
 
     // ============================================================
-    // КАТАЛОГ: 62 объекта
+    // ОФИЦИАЛЬНЫЕ СНИМКИ (Wikimedia Commons — точные имена файлов)
+    // ============================================================
+    const OFFICIAL_PHOTOS = {
+      m87: [
+        'Black hole - Messier 87 crop max res.jpg',
+        'Black hole - Messier 87.jpg'
+      ],
+      sga: [
+        'Sgr A* black hole.jpg',
+        'Sagittarius A* black hole.jpg',
+        'Sgr A* black hole (EHT).jpg'
+      ],
+      crab: [
+        'Crab Pulsar.jpg',
+        'Crab Nebula - Chandra.jpg'
+      ],
+      vela: [
+        'Vela Pulsar.jpg',
+        'Vela supernova remnant.jpg'
+      ],
+      hand: [
+        'PSR B1509-58.jpg',
+        'Hand of God nebula.jpg'
+      ]
+    };
+
+    // ============================================================
+    // КАТАЛОГ (без Луны, без планет)
     // ============================================================
     const OBJECTS = [
-      // ---------- СОЛНЦЕ, ЛУНА ----------
       {
         id: 'sun', name: 'Солнце (Sol)', tag: 'SDO • Наша звезда',
         ra: 0, dec: 0, minFov: 0.8, angDeg: 0.53,
@@ -265,15 +330,6 @@
         videoQuery: 'Sun SDO',
         desc: 'Наша звезда. Снимки Solar Dynamics Observatory в ультрафиолете — корона, протуберанцы, активные области.'
       },
-      {
-        id: 'moon', name: 'Луна', tag: 'NASA • Наш спутник',
-        ra: 0, dec: 0, minFov: 0.6, angDeg: 0.5,
-        photoQueries: ['Full Moon NASA', 'Moon LRO', 'Moon high resolution'],
-        videoQuery: 'Moon NASA',
-        desc: 'Естественный спутник Земли. Снимки Lunar Reconnaissance Orbiter и наземные панорамы.'
-      },
-
-      // ---------- ЧЁРНЫЕ ДЫРЫ (2) ----------
       {
         id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Первый снимок',
         ra: 187.7059, dec: 12.3911, minFov: 0.045, angDeg: 0.026,
@@ -288,8 +344,6 @@
         videoQuery: 'Sagittarius A*',
         desc: 'Реальный снимок сверхмассивной чёрной дыры в центре нашего Млечного Пути.'
       },
-
-      // ---------- ПУЛЬСАРЫ (3) ----------
       {
         id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: 'Чандра • Внутри туманности',
         ra: 83.6331, dec: 22.0145, minFov: 0.08, angDeg: 0.048,
@@ -311,8 +365,6 @@
         videoQuery: 'PSR B1509-58',
         desc: 'Рентгеновская туманность MSH 15-52 вокруг пульсара B1509-58, по форме похожая на руку.'
       },
-
-      // ---------- ТУМАННОСТИ (3D-ПОЛЁТ) ----------
       {
         id: 'm42', name: 'Туманность Ориона (M42)', tag: 'Хаббл • 3D-полёт',
         ra: 83.822, dec: -5.391, minFov: 0.25, angDeg: 0.55, isNebula: true,
@@ -418,8 +470,6 @@
         videoQuery: 'Crab Nebula',
         desc: 'Остаток сверхновой 1054 года — газовые волокна вокруг пульсара.'
       },
-
-      // ---------- ГАЛАКТИКИ ----------
       {
         id: 'm31', name: 'Галактика Андромеда (M31)', tag: 'Хаббл • Спиральная',
         ra: 10.685, dec: 41.269, minFov: 1.5, angDeg: 3.0,
@@ -469,8 +519,6 @@
         videoQuery: 'Centaurus A',
         desc: 'Ближайшая радиогалактика с активным ядром.'
       },
-
-      // ---------- ЗВЁЗДНЫЕ СКОПЛЕНИЯ ----------
       {
         id: 'pleiades', name: 'Плеяды (M45)', tag: 'Хаббл • Рассеянное скопление',
         ra: 56.75, dec: 24.1167, minFov: 1.0, angDeg: 2.0,
@@ -513,8 +561,6 @@
         videoQuery: 'Double Cluster Perseus',
         desc: 'Два ярких рассеянных скопления рядом друг с другом.'
       },
-
-      // ---------- ЗВЁЗДЫ ----------
       {
         id: 'siriusa', name: 'Сириус A (α Большого Пса)', tag: 'Хаббл • Ярчайшая звезда',
         ra: 101.287, dec: -16.716, minFov: 0.02, angDeg: 0.006,
@@ -707,45 +753,41 @@
     ];
 
     // ============================================================
-    // 3D-ПОЛЁТ ВНУТРИ ТУМАННОСТИ (Three.js)
+    // 3D-ПОЛЁТ
     // ============================================================
     const NebulaFlight = {
-      active: false,
-      scene: null,
-      camera: null,
-      renderer: null,
-      particles: null,
-      stars: null,
-      canvas: null,
-      initialized: false,
-      keys: {},
-      yaw: 0,
-      pitch: 0,
-      speed: 40,
-      raf: null,
-      name: '',
-      nebulaScale: 300,
-      nebulaDepth: 220,
+      active: false, scene: null, camera: null, renderer: null,
+      particles: null, stars: null, canvas: null, initialized: false,
+      keys: {}, yaw: 0, pitch: 0, speed: 40, raf: null, name: '',
+      nebulaScale: 300, nebulaDepth: 220,
 
       async loadThree() {
         if (window.THREE) return;
-        await new Promise((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-          s.onload = resolve;
-          s.onerror = reject;
-          document.head.appendChild(s);
-        });
+        const cdns = [
+          'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+          'https://unpkg.com/three@0.128.0/build/three.min.js'
+        ];
+        for (const src of cdns) {
+          try {
+            await new Promise((resolve, reject) => {
+              const s = document.createElement('script');
+              s.src = src;
+              s.onload = resolve;
+              s.onerror = reject;
+              document.head.appendChild(s);
+            });
+            if (window.THREE) return;
+          } catch (e) {}
+        }
+        throw new Error('Не удалось загрузить Three.js');
       },
 
       setupOnce() {
         if (this.initialized) return;
-
         this.canvas = document.getElementById('nebula-3d-canvas');
         this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         this.renderer.setClearColor(0x000000, 1);
-
         this.scene = new THREE.Scene();
         this.camera = new THREE.PerspectiveCamera(78, 1, 0.1, 5000);
         this.camera.rotation.order = 'YXZ';
@@ -803,15 +845,13 @@
         }, { passive: false });
 
         window.addEventListener('resize', () => this.resize());
-
         this.initialized = true;
       },
 
       resize() {
         if (!this.renderer) return;
         const vp = document.getElementById('space-viewport');
-        const w = vp.clientWidth;
-        const h = vp.clientHeight;
+        const w = vp.clientWidth, h = vp.clientHeight;
         this.renderer.setSize(w, h, false);
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
@@ -831,17 +871,13 @@
         const img = await this.loadImage(imageUrl);
         const SAMPLE = 128;
         const off = document.createElement('canvas');
-        off.width = SAMPLE;
-        off.height = SAMPLE;
+        off.width = SAMPLE; off.height = SAMPLE;
         const ctx = off.getContext('2d');
         ctx.drawImage(img, 0, 0, SAMPLE, SAMPLE);
 
         let data;
-        try {
-          data = ctx.getImageData(0, 0, SAMPLE, SAMPLE).data;
-        } catch (e) {
-          throw new Error('CORS: не удалось прочитать пиксели изображения');
-        }
+        try { data = ctx.getImageData(0, 0, SAMPLE, SAMPLE).data; }
+        catch (e) { throw new Error('CORS: не удалось прочитать пиксели изображения'); }
 
         if (this.particles) {
           this.scene.remove(this.particles);
@@ -850,32 +886,22 @@
           this.particles = null;
         }
 
-        const positions = [];
-        const colors = [];
-        const sizes = [];
-
-        const SCALE = this.nebulaScale;
-        const DEPTH = this.nebulaDepth;
+        const positions = [], colors = [], sizes = [];
+        const SCALE = this.nebulaScale, DEPTH = this.nebulaDepth;
 
         for (let y = 0; y < SAMPLE; y++) {
           for (let x = 0; x < SAMPLE; x++) {
             const i = (y * SAMPLE + x) * 4;
-            const r = data[i] / 255;
-            const g = data[i + 1] / 255;
-            const b = data[i + 2] / 255;
+            const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;
             const brightness = (r + g + b) / 3;
             if (brightness < 0.06) continue;
-
             const count = Math.min(8, Math.ceil(brightness * 5));
-            const u = x / SAMPLE;
-            const v = y / SAMPLE;
-
+            const u = x / SAMPLE, v = y / SAMPLE;
             for (let k = 0; k < count; k++) {
               const px = (u - 0.5) * SCALE + (Math.random() - 0.5) * SCALE * 0.03;
               const py = -(v - 0.5) * SCALE + (Math.random() - 0.5) * SCALE * 0.03;
               const depthMul = 0.25 + brightness * 0.9;
               const pz = (Math.random() - 0.5) * DEPTH * depthMul;
-
               positions.push(px, py, pz);
               const cj = 0.85 + Math.random() * 0.3;
               colors.push(r * cj, g * cj, b * cj);
@@ -890,9 +916,7 @@
         geometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
 
         const material = new THREE.ShaderMaterial({
-          uniforms: {
-            uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
-          },
+          uniforms: { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) } },
           vertexShader: `
             attribute float size;
             attribute vec3 color;
@@ -924,7 +948,6 @@
 
         this.particles = new THREE.Points(geometry, material);
         this.scene.add(this.particles);
-
         return positions.length / 3;
       },
 
@@ -932,19 +955,15 @@
         const dist = this.nebulaScale * 1.3;
         this.camera.position.set(0, 0, dist);
         this.camera.rotation.set(0, 0, 0);
-        this.yaw = 0;
-        this.pitch = 0;
-        this.speed = 40;
+        this.yaw = 0; this.pitch = 0; this.speed = 40;
       },
 
       async enter(imageUrl, name) {
         try {
           await this.loadThree();
           this.setupOnce();
-
           this.name = name;
           document.getElementById('fh-title').innerText = name;
-
           this.canvas.style.display = 'block';
           document.getElementById('aladin-lite-div').style.visibility = 'hidden';
           document.getElementById('celestial-anchor').style.display = 'none';
@@ -952,13 +971,10 @@
           document.getElementById('hud-telemetry').style.display = 'none';
           document.getElementById('zoom-badge').style.display = 'none';
           document.getElementById('zen-exit-btn').style.display = 'none';
-
           document.getElementById('sky-search').blur();
-
           this.resetCamera();
           const count = await this.buildNebula(imageUrl);
           document.getElementById('fh-count').innerText = count.toLocaleString('ru-RU');
-
           this.resize();
           document.getElementById('flight-hud').style.display = 'block';
           this.active = true;
@@ -973,15 +989,13 @@
       exit() {
         this.active = false;
         if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
-
-        this.canvas.style.display = 'none';
+        if (this.canvas) this.canvas.style.display = 'none';
         document.getElementById('aladin-lite-div').style.visibility = 'visible';
         document.getElementById('celestial-anchor').style.display = '';
         document.getElementById('hud-computer').style.display = '';
         document.getElementById('hud-telemetry').style.display = '';
         document.getElementById('flight-hud').style.display = 'none';
         document.getElementById('zen-exit-btn').style.display = '';
-
         if (this.particles) {
           this.scene.remove(this.particles);
           this.particles.geometry.dispose();
@@ -996,34 +1010,26 @@
         const tick = () => {
           if (!this.active) return;
           this.raf = requestAnimationFrame(tick);
-
           const dt = Math.min(clock.getDelta(), 0.1);
-
           const fwd = (this.keys['w'] ? 1 : 0) - (this.keys['s'] ? 1 : 0);
           const str = (this.keys['d'] ? 1 : 0) - (this.keys['a'] ? 1 : 0);
           const vert = (this.keys['e'] ? 1 : 0) - (this.keys['q'] ? 1 : 0);
           const boost = this.keys['shift'] ? 3 : 1;
-
           const dir = new THREE.Vector3();
           this.camera.getWorldDirection(dir);
           const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
           const upVec = new THREE.Vector3().crossVectors(right, dir).normalize();
-
           const move = new THREE.Vector3();
           move.addScaledVector(dir, fwd);
           move.addScaledVector(right, str);
           move.addScaledVector(upVec, vert);
-
           if (move.lengthSq() > 0) {
             move.normalize().multiplyScalar(this.speed * boost * dt);
             this.camera.position.add(move);
           }
-
           this.camera.rotation.y = this.yaw;
           this.camera.rotation.x = this.pitch;
-
           this.renderer.render(this.scene, this.camera);
-
           const dist = this.camera.position.length();
           document.getElementById('fh-speed').innerText = Math.round(this.speed * boost);
           document.getElementById('fh-dist').innerText = Math.round(dist);
@@ -1050,41 +1056,142 @@
       expectedAladinFov: 36,
       mediaAspect: 1,
 
+      bigCatalog: [],
+      bigFiltered: [],
+      bigShown: 100,
+      bigFilter: '',
+      bigLoading: false,
+
       init() {
         this.renderList();
+        this.loadBigCatalog();
+
         const s = document.createElement('script');
         s.src = API_HOSTS.aladin;
         s.onload = () => {
           const go = () => {
-            this.aladin = A.aladin('#aladin-lite-div', {
-              survey: 'CDS/P/DSS2/color', projection: 'TAN', fov: this.wideFov,
-              target: '83.6331 22.0145', showReticle: false, showZoomControl: false,
-              showFullscreenControl: false, showLayersControl: false, showGotoControl: false, showFrame: false
-            });
-            this.currentSurvey = 'CDS/P/DSS2/color';
-
-            const vp = document.getElementById('space-viewport');
-            vp.addEventListener('wheel', (e) => {
-              if (NebulaFlight.active) return;
-              e.preventDefault();
-              e.stopPropagation();
-              this.animating = false;
-              const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
-              let newFov = this.virtualFov * factor;
-              newFov = Math.max(this.cur.minFov, Math.min(this.wideFov, newFov));
-              this.virtualFov = newFov;
-              this.applyVirtualFov();
-            }, { passive: false, capture: true });
-
-            vp.addEventListener('touchstart', () => { this.animating = false; }, { passive: true });
-            this.loop();
-            this.select(OBJECTS[0], true);
+            try {
+              this.aladin = A.aladin('#aladin-lite-div', {
+                survey: 'CDS/P/DSS2/color', projection: 'TAN', fov: this.wideFov,
+                target: '83.6331 22.0145', showReticle: false, showZoomControl: false,
+                showFullscreenControl: false, showLayersControl: false, showGotoControl: false, showFrame: false
+              });
+              this.currentSurvey = 'CDS/P/DSS2/color';
+              const vp = document.getElementById('space-viewport');
+              vp.addEventListener('wheel', (e) => {
+                if (NebulaFlight.active) return;
+                e.preventDefault();
+                e.stopPropagation();
+                this.animating = false;
+                const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+                let newFov = this.virtualFov * factor;
+                newFov = Math.max(this.cur.minFov, Math.min(this.wideFov, newFov));
+                this.virtualFov = newFov;
+                this.applyVirtualFov();
+              }, { passive: false, capture: true });
+              vp.addEventListener('touchstart', () => { this.animating = false; }, { passive: true });
+              this.loop();
+              this.select(OBJECTS[0], true);
+            } catch (e) {
+              console.error('Aladin init error:', e);
+            }
           };
           (A.init && A.init.then) ? A.init.then(go) : go();
         };
         document.head.appendChild(s);
       },
 
+      // ---------- Hipparcos ----------
+      async loadBigCatalog() {
+        if (this.bigLoading || this.bigCatalog.length > 0) return;
+        this.bigLoading = true;
+        document.getElementById('big-count').innerText = 'загрузка...';
+
+        const adql = 'SELECT TOP 50000 HIP, RAdeg, DEdeg, Vmag, SpType FROM "I/239/hip_main" WHERE Vmag IS NOT NULL AND RAdeg IS NOT NULL ORDER BY Vmag';
+        const url = `${API_HOSTS.vizier}?request=doQuery&lang=adql&format=json&query=${encodeURIComponent(adql)}`;
+
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+          const cols = (data.metadata || []).map(m => m.name);
+          const iHIP = cols.indexOf('HIP');
+          const iRA = cols.indexOf('RAdeg');
+          const iDE = cols.indexOf('DEdeg');
+          const iV = cols.indexOf('Vmag');
+          const iSP = cols.indexOf('SpType');
+
+          if (iHIP < 0 || iRA < 0 || iDE < 0 || !data.data) throw new Error('no data');
+
+          this.bigCatalog = data.data.map(row => ({
+            hip: row[iHIP],
+            ra: row[iRA],
+            dec: row[iDE],
+            vmag: row[iV] || 10,
+            sp: row[iSP] || '',
+            name: 'HIP ' + row[iHIP]
+          }));
+          this.bigFiltered = this.bigCatalog;
+          this.bigShown = 100;
+          this.renderBigList();
+        } catch (e) {
+          console.error('Hipparcos load error:', e);
+          document.getElementById('big-count').innerText = 'ошибка загрузки';
+          document.getElementById('big-list').innerHTML =
+            '<div style="font-size:11px;color:#f43f5e;padding:6px;">Не удалось загрузить каталог Hipparcos. Проверь интернет.</div>';
+        }
+        this.bigLoading = false;
+      },
+
+      filterBig(val) {
+        this.bigFilter = (val || '').trim().toLowerCase();
+        this.bigShown = 100;
+        if (this.bigCatalog.length === 0) return;
+        if (!this.bigFilter) {
+          this.bigFiltered = this.bigCatalog;
+        } else {
+          this.bigFiltered = this.bigCatalog.filter(o =>
+            o.name.toLowerCase().includes(this.bigFilter) ||
+            (o.sp && o.sp.toLowerCase().includes(this.bigFilter))
+          );
+        }
+        this.renderBigList();
+      },
+
+      renderBigList() {
+        const list = this.bigFiltered;
+        const shown = list.slice(0, this.bigShown);
+        document.getElementById('big-list').innerHTML = shown.map((o) => `
+          <div class="big-card" onclick="App.selectBig(${o.hip})">
+            <span class="big-name">HIP ${o.hip}</span>
+            <span class="big-mag">V ${Number(o.vmag).toFixed(1)}</span>
+          </div>
+        `).join('');
+        document.getElementById('big-count').innerText =
+          `${list.length.toLocaleString('ru-RU')} звёзд`;
+        document.getElementById('big-more').style.display = list.length > this.bigShown ? 'block' : 'none';
+      },
+
+      loadMoreBig() {
+        this.bigShown += 100;
+        this.renderBigList();
+      },
+
+      selectBig(hip) {
+        const obj = this.bigCatalog.find(o => o.hip === hip);
+        if (!obj) return;
+        this.select({
+          id: 'hip_' + obj.hip,
+          name: 'HIP ' + obj.hip + (obj.sp ? ' (' + obj.sp + ')' : ''),
+          tag: 'Hipparcos • V=' + Number(obj.vmag).toFixed(2),
+          ra: obj.ra, dec: obj.dec,
+          minFov: 0.05, angDeg: 0.01,
+          photoQueries: ['HIP ' + obj.hip + ' star', 'HD ' + obj.hip],
+          videoQuery: 'HIP ' + obj.hip,
+          desc: 'Звезда из каталога Hipparcos. V=' + Number(obj.vmag).toFixed(2) + ', спектральный класс: ' + (obj.sp || '—') + '.'
+        }, true);
+      },
+
+      // ---------- Основное ----------
       setSurvey(surveyId, btn) {
         if (!this.aladin) return;
         this.aladin.setImageSurvey(surveyId);
@@ -1102,12 +1209,40 @@
         this.expectedAladinFov = this.aladin.getFoV()[0];
       },
 
+      // ---------- Официальные фото ----------
+      async fetchOfficial(obj) {
+        const titles = OFFICIAL_PHOTOS[obj.id];
+        if (!titles) return null;
+        for (const t of titles) {
+          try {
+            const url = `${API_HOSTS.commons}?action=query&titles=File:${encodeURIComponent(t)}&prop=imageinfo&iiprop=url&iiurlwidth=1600&format=json&origin=*`;
+            const res = await fetch(url);
+            const data = await res.json();
+            const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+            for (const p of pages) {
+              if (p.missing !== undefined) continue;
+              const info = p.imageinfo && p.imageinfo[0];
+              if (info) return info.thumburl || info.url;
+            }
+          } catch (e) {}
+        }
+        return null;
+      },
+
+      // ---------- Медиа ----------
       async fetchMedia(obj) {
         if (this.cache[obj.id]) return this.cache[obj.id];
 
+        // 1. Официальное фото (чёрные дыры, пульсары)
+        const official = await this.fetchOfficial(obj);
+        if (official) {
+          const resObj = { photos: [official], videos: [] };
+          this.cache[obj.id] = resObj;
+          return resObj;
+        }
+
+        // 2. Поиск — берём ТОЛЬКО 1 лучшее фото
         const queries = obj.photoQueries || [obj.photoQuery || obj.name];
-        let photos = [];
-        let videos = [];
 
         const requestList = async (searchStr, isVideo) => {
           const type = isVideo ? 'video' : 'bitmap';
@@ -1129,6 +1264,7 @@
           }).filter(Boolean);
         };
 
+        let bestPhoto = null;
         for (const q of queries) {
           try {
             const items = await requestList(q, false);
@@ -1140,29 +1276,30 @@
             });
             if (clean.length) {
               clean.sort((a, b) => (b.width * b.height) - (a.width * a.height));
-              photos = clean.map(c => c.url);
+              bestPhoto = clean[0].url;
               break;
             }
           } catch (e) {}
         }
 
+        let videos = [];
         if (obj.videoQuery) {
           try {
             const items = await requestList(obj.videoQuery, true);
             videos = items
               .filter(it => /^video\//i.test(it.mime) && !BAD_WORDS.test(it.title))
-              .map(it => it.origUrl || it.url);
+              .map(it => it.origUrl || it.url)
+              .slice(0, 3);
           } catch (e) {}
         }
 
-        const resObj = { photos, videos };
+        const resObj = { photos: bestPhoto ? [bestPhoto] : [], videos };
         this.cache[obj.id] = resObj;
         return resObj;
       },
 
       async select(obj, dive = true) {
         if (NebulaFlight.active) NebulaFlight.exit();
-
         this.cur = obj;
         this.animating = false;
         this.idx = 0;
@@ -1176,7 +1313,6 @@
         document.getElementById('comp-title').innerText = obj.name;
         document.getElementById('comp-desc').innerText = obj.desc;
         document.getElementById('tel-status').innerText = 'поиск кадра...';
-
         document.getElementById('btn-3d').style.display = obj.isNebula ? 'inline-flex' : 'none';
 
         if (this.aladin) {
@@ -1210,16 +1346,18 @@
         const imgEl = document.getElementById('real-photo');
         const vidEl = document.getElementById('real-video');
         const statusEl = document.getElementById('tel-status');
-
         this.mediaAspect = 1;
 
         if (media.photos.length > 0) {
-          imgEl.onload = () => {
+          const src = media.photos[this.idx % media.photos.length];
+          const onLoad = () => {
             if (imgEl.naturalWidth && imgEl.naturalHeight) {
               this.mediaAspect = imgEl.naturalWidth / imgEl.naturalHeight;
             }
           };
-          imgEl.src = media.photos[this.idx % media.photos.length];
+          imgEl.onload = onLoad;
+          imgEl.src = src;
+          if (imgEl.complete && imgEl.naturalWidth) onLoad();
         } else {
           imgEl.removeAttribute('src');
         }
@@ -1244,7 +1382,7 @@
           vidEl.style.display = 'none';
           imgEl.style.display = 'block';
           statusEl.innerText = media.photos.length > 0
-            ? `🖼️ фото (${(this.idx % media.photos.length) + 1}/${media.photos.length})`
+            ? `🖼️ официальное фото`
             : 'слой обсерватории';
         }
 
@@ -1252,16 +1390,8 @@
         document.getElementById('btn-img').className = (this.mode === 'photo') ? 'btn btn-emerald' : 'btn btn-dark';
       },
 
-      setMode(m) {
-        this.mode = m;
-        this.idx = 0;
-        this.applyMedia();
-      },
-
-      nextMedia() {
-        this.idx++;
-        this.applyMedia();
-      },
+      setMode(m) { this.mode = m; this.idx = 0; this.applyMedia(); },
+      nextMedia() { this.idx++; this.applyMedia(); },
 
       smoothZoom(fromFov, toFov, ms) {
         this.animating = true;
@@ -1303,7 +1433,16 @@
 
       search() {
         const q = document.getElementById('sky-search').value.trim();
-        if (!q || !this.aladin) return;
+        if (!q) return;
+
+        const hipMatch = q.match(/^(?:hip\s*)?(\d{1,6})$/i);
+        if (hipMatch && this.bigCatalog.length > 0) {
+          const hip = parseInt(hipMatch[1], 10);
+          const found = this.bigCatalog.find(o => o.hip === hip);
+          if (found) { this.selectBig(found.hip); return; }
+        }
+
+        if (!this.aladin) return;
         this.aladin.gotoObject(q, {
           success: () => {
             const [ra, dec] = this.aladin.getRaDec();
@@ -1339,19 +1478,13 @@
         const vp = document.getElementById('space-viewport');
 
         const tick = () => {
-          if (NebulaFlight.active) {
-            requestAnimationFrame(tick);
-            return;
-          }
+          if (NebulaFlight.active) { requestAnimationFrame(tick); return; }
           if (this.aladin && this.cur) {
             const aladinMin = SURVEY_MIN_FOV[this.currentSurvey] || 0.25;
             const actualFov = this.aladin.getFoV()[0];
-            if (actualFov < aladinMin - 0.0001) {
-              this.aladin.setFoV(aladinMin);
-            }
+            if (actualFov < aladinMin - 0.0001) this.aladin.setFoV(aladinMin);
 
             const vFov = Math.max(this.virtualFov, this.cur.minFov);
-
             const [ra, dec] = this.aladin.getRaDec();
             document.getElementById('tel-zoom').innerText = Math.max(1, Math.round(60 / vFov)) + 'x';
             const fovText = vFov < 0.1
