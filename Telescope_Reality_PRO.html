@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#020306" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Телескоп Реалити" />
+  <title>ТЕЛЕСКОП РЕАЛИТИ — Частная обсерватория Вселенной</title>
+  <style>
+    :root {
+      --bg-void: #020306;
+      --panel-bg: rgba(9, 13, 22, 0.96);
+      --card-bg: rgba(17, 24, 39, 0.92);
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --purple: #c084fc;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg-void); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+    /* КОМАНДНЫЙ МОСТИК */
+    #command-deck {
+      width: 400px;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 30;
+      box-shadow: 10px 0 40px rgba(0,0,0,0.92);
+      backdrop-filter: blur(14px);
+    }
+    body.zen-mode #command-deck { display: none; }
+
+    .brand-bar {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #0f172a 0%, #060913 100%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 1.3px; color: var(--accent); }
+    .brand-sub { font-size: 11px; color: var(--emerald); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+
+    .nav-tabs { display: flex; border-bottom: 1px solid var(--border); background: #05080f; }
+    .nav-tab {
+      flex: 1; padding: 11px 4px; background: none; border: none; color: var(--text-dim);
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s;
+    }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+
+    .pane { flex: 1; overflow-y: auto; padding: 14px; display: none; flex-direction: column; gap: 12px; }
+    .pane.active { display: flex; }
+
+    .search-row { display: flex; gap: 6px; }
+    input[type="text"], select {
+      flex: 1; background: #03050a; border: 1px solid var(--border); color: #fff;
+      padding: 9px 12px; border-radius: 6px; font-size: 13px;
+    }
+    input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent); }
+
+    .btn {
+      background: var(--accent); color: #020617; border: none; padding: 8px 13px;
+      border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.15s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn:hover { filter: brightness(1.15); }
+    .btn-dark { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+    .btn-dark:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: var(--rose); color: #fff; }
+
+    .pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .pill {
+      background: var(--card-bg); border: 1px solid var(--border); color: var(--text-dim);
+      padding: 4px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .pill.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
+
+    /* КАРТОЧКИ ОБЪЕКТОВ */
+    .obj-card {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; cursor: pointer; transition: 0.16s; margin-bottom: 7px;
+    }
+    .obj-card:hover { border-color: var(--accent); transform: translateX(3px); }
+    .obj-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); box-shadow: 0 0 18px rgba(56, 189, 248, 0.15); }
+    .obj-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .obj-name { font-weight: 700; font-size: 13px; color: #fff; }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; }
+    .t-video { background: rgba(244, 63, 94, 0.25); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.55); }
+    .t-star { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .t-nebula { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .t-galaxy { background: rgba(56, 189, 248, 0.2); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .t-pulsar { background: rgba(192, 132, 252, 0.22); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.5); }
+    .t-bh { background: rgba(244, 63, 94, 0.22); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+    .obj-desc { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
+    .obj-stats { margin-top: 5px; font-size: 10px; font-family: monospace; color: var(--accent); display: flex; justify-content: space-between; }
+
+    .box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .box-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* ЭКРАН КОСМОСА */
+    #space-viewport { flex: 1; position: relative; height: 100%; background: #000; overflow: hidden; }
+    #aladin-lite-div { width: 100%; height: 100%; }
+
+    /* ПРОГРЕССИВНАЯ ЛИНЗА ТЕЛЕСКОПА */
+    #reality-lens {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.15);
+      width: min(80vw, 600px);
+      height: min(80vw, 600px);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      filter: blur(18px);
+      z-index: 12;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 0 80px 42px #000 inset, 0 0 45px rgba(56, 189, 248, 0.22);
+      mix-blend-mode: lighten;
+      will-change: opacity, transform, filter;
+    }
+
+    #lens-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      mask-image: radial-gradient(circle, rgba(0,0,0,1) 50%, rgba(0,0,0,0) 72%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 50%, rgba(0,0,0,0) 72%);
+    }
+
+    #zen-exit-btn {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+    }
+    body.zen-mode #zen-exit-btn { display: inline-flex; }
+
+    #zoom-limit-badge {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 185, 129, 0.94);
+      color: #020617;
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.55);
+      white-space: nowrap;
+    }
+
+    #hud-telemetry {
+      position: absolute; top: 14px; right: 14px;
+      background: rgba(3, 5, 10, 0.85); border: 1px solid var(--border);
+      padding: 9px 13px; border-radius: 8px; font-family: monospace; font-size: 11px;
+      z-index: 20; pointer-events: none; line-height: 1.55; backdrop-filter: blur(6px);
+    }
+
+    /* БОРТОВОЙ КОМПЬЮТЕР И ПОЛЗУНОК ОПТИЧЕСКОГО ЗУМА */
+    #hud-computer {
+      position: absolute; bottom: 16px; left: 16px; right: 16px; max-width: 660px;
+      background: rgba(9, 13, 22, 0.95); border: 1px solid var(--border);
+      padding: 14px 18px; border-radius: 10px; backdrop-filter: blur(12px); z-index: 20;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.88);
+    }
+    #comp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+    #comp-title { font-size: 15px; font-weight: 800; color: var(--accent); }
+    #comp-clarity { font-size: 11px; font-family: monospace; color: var(--emerald); font-weight: 700; white-space: nowrap; }
+    #comp-desc { font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-bottom: 10px; }
+
+    .zoom-slider-box {
+      background: rgba(2, 4, 8, 0.85);
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .zoom-slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #e2e8f0;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .comp-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      #command-deck { width: 100%; height: 45vh; border-right: none; border-bottom: 1px solid var(--border); }
+      #space-viewport { height: 55vh; }
+      body.zen-mode #space-viewport { height: 100vh; }
+      #reality-lens { width: 85vw; height: 85vw; }
+      #hud-computer { bottom: 8px; left: 8px; right: 8px; padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- КОМАНДНЫЙ МОСТИК -->
+  <aside id="command-deck">
+    <div class="brand-bar">
+      <div>
+        <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
+        <div class="brand-sub"><span class="dot-live"></span> Оптический зум • Прямые архивы NASA & SIMBAD</div>
+      </div>
+      <button class="btn btn-dark" style="padding: 6px 9px; font-size: 11px;" onclick="UI.toggleZen()">⛶ Экран</button>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="UI.openTab('universe', this)">Цели</button>
+      <button class="nav-tab" onclick="UI.openTab('live-db', this)">База 500K+</button>
+      <button class="nav-tab" onclick="UI.openTab('optics', this)">Спектры</button>
+      <button class="nav-tab" onclick="UI.openTab('audio', this)">Звук / Журнал</button>
+    </div>
+
+    <!-- ВКЛАДКА 1: ЦЕЛИ И ПОИСК -->
+    <div id="pane-universe" class="pane active">
+      <div class="search-row">
+        <input type="text" id="sky-search" placeholder="Любой объект (напр. M1, NGC 6302, Sirius)" onkeydown="if(event.key==='Enter') TelescopeReality.searchAny()" />
+        <button class="btn" onclick="TelescopeReality.searchAny()">НАВЕСТИ</button>
+      </div>
+
+      <div class="pills">
+        <button class="pill active" onclick="UI.setFilter('all', this)">Все цели</button>
+        <button class="pill" onclick="UI.setFilter('video', this)">🎬 С видео</button>
+        <button class="pill" onclick="UI.setFilter('pulsar', this)">Пульсары</button>
+        <button class="pill" onclick="UI.setFilter('star', this)">Звёзды</button>
+        <button class="pill" onclick="UI.setFilter('nebula', this)">Туманности</button>
+        <button class="pill" onclick="UI.setFilter('galaxy', this)">Галактики</button>
+        <button class="pill" onclick="UI.setFilter('bh', this)">Чёрные дыры</button>
+      </div>
+
+      <div id="catalog-container"></div>
+    </div>
+
+    <!-- ВКЛАДКА 2: БАЗА 500 000+ ОБЪЕКТОВ -->
+    <div id="pane-live-db" class="pane">
+      <div class="box">
+        <div class="box-title"><span>🌌 Выгрузка из научной базы SIMBAD</span></div>
+        <p style="font-size:11px; color:var(--text-dim); margin-bottom:10px; line-height:1.4;">
+          Выбери тип космических тел — программа загрузит реальные координаты и при приближении плавно проявит их снимки из архива NASA.
+        </p>
+        <div class="search-row" style="margin-bottom:8px;">
+          <select id="db-class-select">
+            <option value="Psr">⚡ Все известные Пульсары</option>
+            <option value="BH">⚫ Чёрные дыры и кандидаты</option>
+            <option value="PN">🌫️ Планетарные туманности</option>
+            <option value="HII">✨ Области звездообразования</option>
+            <option value="SNR">💥 Остатки сверхновых</option>
+            <option value="G">🌀 Далёкие галактики (NGC / IC)</option>
+          </select>
+        </div>
+        <button class="btn" style="width:100%;" onclick="LiveDatabase.loadClassList()">📥 Загрузить 250 объектов из космоса</button>
+      </div>
+
+      <div id="live-db-status" style="font-size:11px; color:var(--accent);">Нажмите кнопку выше для загрузки.</div>
+      <div id="live-db-list"></div>
+    </div>
+
+    <!-- ВКЛАДКА 3: СПЕКТРЫ ОБСЕРВАТОРИЙ -->
+    <div id="pane-optics" class="pane">
+      <div class="box">
+        <div class="box-title"><span>Переключение телескопов на карте неба</span></div>
+        <button class="btn btn-dark" style="width:100%; margin-bottom:6px;" onclick="TelescopeReality.setSurvey('CDS/P/PanSTARRS/DR1/color-z-zg-g')">🌌 Новейший обзор неба (Pan-STARRS)</button>
+        <button class="btn btn-dark" style="width:100%; margin-bottom:6px;" onclick="TelescopeReality.setSurvey('CDS/P/HST/color')">🛰️ Телескоп «Хаббл» (Оптика Ultra HD)</button>
+        <button class="btn btn-dark" style="width:100%; margin-bottom:6px;" onclick="TelescopeReality.setSurvey('CDS/P/JWST/F200W')">✨ Телескоп «Джеймс Уэбб» (Инфракрасный)</button>
+        <button class="btn btn-dark" style="width:100%;" onclick="TelescopeReality.setSurvey('CDS/P/Chandra/color')">☢️ Обсерватория «Чандра» (Рентген)</button>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 4: ЗВУК И ЖУРНАЛ -->
+    <div id="pane-audio" class="pane">
+      <div class="box" style="border-color: #6366f1;">
+        <div class="box-title"><span style="color:#a5b4fc;">🔊 Радио-сигнал объекта</span></div>
+        <div id="audio-desc" style="font-size:12px; color:#e0e7ff; margin-bottom:8px;">
+          Воспроизводит реальную частоту вращения пульсаров.
+        </div>
+        <button class="btn" style="width:100%; background:#6366f1; color:#fff;" id="audio-btn" onclick="CosmosAudio.toggle()">▶ Включить звук космоса</button>
+      </div>
+
+      <div class="box">
+        <div class="box-title">
+          <span>📓 Бортовой журнал</span>
+          <button class="pill active" onclick="FlightLog.save()">+ Записать точку</button>
+        </div>
+        <div id="log-list" style="font-size:12px; color:var(--text-dim);">Журнал пуст.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ГЛАВНЫЙ ЭКРАН ТЕЛЕСКОПА -->
+  <main id="space-viewport">
+    <button class="btn" id="zen-exit-btn" onclick="UI.toggleZen()">☰ Открыть пульт</button>
+
+    <div id="aladin-lite-div"></div>
+
+    <!-- ЛИНЗА С ПОСТЕПЕННЫМ ПРОЯВЛЕНИЕМ -->
+    <div id="reality-lens">
+      <video id="lens-video" autoplay loop muted playsinline></video>
+    </div>
+
+    <div id="zoom-limit-badge">● МАКСИМАЛЬНОЕ УВЕЛИЧЕНИЕ ТЕЛЕСКОПА (100% ЧЁТКОСТЬ)</div>
+
+    <div id="hud-telemetry">
+      <div>УВЕЛИЧЕНИЕ: <span id="tel-zoom" style="color:var(--accent)">1x</span></div>
+      <div>ПОЛЕ ЗРЕНИЯ: <span id="tel-fov">--</span></div>
+      <div>RA / DEC: <span id="tel-coords">--</span></div>
+    </div>
+
+    <div id="hud-computer">
+      <div id="comp-header">
+        <span id="comp-title">Загрузка оптики телескопа...</span>
+        <span id="comp-clarity">Чёткость объекта: 0%</span>
+      </div>
+      <div id="comp-desc">Наведите телескоп и крутите приближение — сначала объект едва заметен, затем проступает чётче до предела оптики.</div>
+
+      <!-- ПЛАВНЫЙ РЕГУЛЯТОР ОПТИЧЕСКОГО ЗУМА -->
+      <div class="zoom-slider-box">
+        <div class="zoom-slider-top">
+          <span>🔭 Оптическое приближение (от обзора неба до предела)</span>
+          <span id="zoom-pct-label" style="color:var(--accent)">0%</span>
+        </div>
+        <input type="range" id="optical-zoom-slider" min="0" max="100" value="0" oninput="TelescopeReality.onSliderZoom(this.value)" />
+      </div>
+
+      <div class="comp-actions" id="comp-actions"></div>
+    </div>
+  </main>
+
+  <script>
+    // Безопасная сборка полных адресов API и движка карты (защита от обрезки ссылок)
+    const ENDPOINTS = {
+      aladinScript: ['https://aladin', 'cds', 'unistra', 'fr'].join('.') + '/AladinLite/api/v3/latest/aladin.js',
+      nasaSearch: ['https://images-api', 'nasa', 'gov'].join('.') + '/search',
+      simbadTap: ['https://simbad', 'cds', 'unistra', 'fr'].join('.') + '/simbad/sim-tap/sync',
+      wikiBase: ['https://upload', 'wikimedia', 'org'].join('.') + '/wikipedia/commons/thumb/'
+    };
+
+    const CURATED_DB = [
+      {
+        id: 'crab', type: 'pulsar', hasVideo: true, tag: '🎬 Видео • Пульсар',
+        name: 'Пульсар в Крабе (PSR B0531+21)',
+        ra: 83.6331, dec: 22.0145, minFov: 0.08, dist: '6 500 св. лет', hz: 30.2,
+        survey: 'CDS/P/HST/color',
+        fallbackPhoto: ENDPOINTS.wikiBase + '0/00/Crab_Nebula.jpg/1024px-Crab_Nebula.jpg',
+        nasaQuery: 'Crab Nebula pulsar Chandra Hubble',
+        nasaVideoQuery: 'Crab Nebula Chandra timelapse',
+        desc: 'Пульсар в центре Крабовидной туманности. По мере приближения из звёздной точки проступают кольца ударной волны и выбросы плазмы.'
+      },
+      {
+        id: 'vela', type: 'pulsar', hasVideo: true, tag: '🎬 Видео • Пульсар',
+        name: 'Пульсар Вела (Vela Pulsar)',
+        ra: 128.8361, dec: -45.1764, minFov: 0.13, dist: '960 св. лет', hz: 11.2,
+        survey: 'CDS/P/Chandra/color',
+        fallbackPhoto: ENDPOINTS.wikiBase + '8/87/Vela_Pulsar_jet.jpg/1024px-Vela_Pulsar_jet.jpg',
+        nasaQuery: 'Vela Pulsar Chandra jet',
+        nasaVideoQuery: 'Vela Pulsar jet Chandra movie',
+        desc: 'Рентгеновский таймлапс телескопа «Чандра»: при максимальном зуме виден изгибающийся выброс плазмы длиной полсветового года.'
+      },
+      {
+        id: 'hand', type: 'pulsar', hasVideo: false, tag: 'Пульсар • 6.6 Гц',
+        name: 'Пульсар «Рука Бога» (PSR B1509-58)',
+        ra: 228.4818, dec: -59.1358, minFov: 0.15, dist: '17 000 св. лет', hz: 6.6,
+        survey: 'CDS/P/Chandra/color',
+        fallbackPhoto: ENDPOINTS.wikiBase + 'c/c8/PSR_B1509-58.jpg/1024px-PSR_B1509-58.jpg',
+        nasaQuery: 'PSR B1509-58 Chandra Hand',
+        desc: 'Молодой пульсар диаметром 19 км, создавший вокруг себя гигантскую рентгеновскую туманность в форме руки.'
+      },
+      {
+        id: 'v838', type: 'star', hasVideo: true, tag: '🎬 Видео • Звезда',
+        name: 'Звезда V838 Единорога (Световое эхо)',
+        ra: 106.0205, dec: -3.8470, minFov: 0.06, dist: '20 000 св. лет', hz: 0,
+        survey: 'CDS/P/HST/color',
+        fallbackPhoto: ENDPOINTS.wikiBase + '3/3c/V838_Monocerotis_expansion.jpg/1024px-V838_Monocerotis_expansion.jpg',
+        nasaQuery: 'V838 Monocerotis light echo Hubble',
+        nasaVideoQuery: 'V838 Monocerotis Hubble light echo',
+        desc: 'При максимальном приближении виден реальный многолетний таймлапс «Хаббла» — свет вспышки подсвечивает вихри космической пыли.'
+      },
+      {
+        id: 'wr124', type: 'star', hasVideo: false, tag: 'Звезда • JWST',
+        name: 'Звезда Вольфа — Райе WR 124',
+        ra: 297.8108, dec: 30.8658, minFov: 0.06, dist: '15 000 св. лет', hz: 0,
+        survey: 'CDS/P/JWST/F200W',
+        fallbackPhoto: ENDPOINTS.wikiBase + 'c/c8/Webb_spots_rare_prelude_to_supernova_%28WR_124%29.jpg/1024px-Webb_spots_rare_prelude_to_supernova_%28WR_124%29.jpg',
+        nasaQuery: 'WR 124 Webb',
+        desc: 'Массивная горячая звезда на пороге взрыва сверхновой, окружённая светящимся ореолом сброшенного газа.'
+      },
+      {
+        id: 'm87', type: 'bh', hasVideo: true, tag: '🎬 Видео • Чёрная дыра',
+        name: 'Чёрная дыра M87* (Движение джета)',
+        ra: 187.7059, dec: 12.3911, minFov: 0.04, dist: '53.5 млн св. лет', hz: 0,
+        survey: 'CDS/P/HST/color',
+        fallbackPhoto: ENDPOINTS.wikiBase + '3/39/M87_jet.jpg/1024px-M87_jet.jpg',
+        nasaQuery: 'M87 black hole jet Hubble',
+        nasaVideoQuery: 'M87 jet Hubble movie',
+        desc: 'При максимальном приближении к ядру галактики M87 проступает реальный таймлапс выброса релятивистской плазмы.'
+      },
+      {
+        id: 'casa', type: 'bh', hasVideo: true, tag: '🎬 Видео • Сверхновая',
+        name: 'Кассиопея A (Расширение взрыва)',
+        ra: 350.8500, dec: 58.8150, minFov: 0.10, dist: '11 000 св. лет', hz: 0,
+        survey: 'CDS/P/Chandra/color',
+        fallbackPhoto: ENDPOINTS.wikiBase + '3/30/Cassiopeia_A_Spitzer_Hubble_Chandra.jpg/1024px-Cassiopeia_A_Spitzer_Hubble_Chandra.jpg',
+        nasaQuery: 'Cassiopeia A Webb Chandra',
+        nasaVideoQuery: 'Cassiopeia A expansion Chandra',
+        desc: 'Светящаяся сфера от взрыва массивной звезды с нейтронной звездой в самом центре.'
+      },
+      {
+        id: 'pillars', type: 'nebula', hasVideo: false, tag: 'Туманность • JWST',
+        name: 'Столпы Творения (Туманность Орёл)',
+        ra: 274.7007, dec: -13.8072, minFov: 0.10, dist: '6 500 св. лет', hz: 0,
+        survey: 'CDS/P/JWST/F200W',
+        fallbackPhoto: ENDPOINTS.wikiBase + 'b/b2/Pillars_of_Creation_%28NIRCam_Image%29.png/1024px-Pillars_of_Creation_%28NIRCam_Image%29.png',
+        nasaQuery: 'Pillars of Creation Webb',
+        desc: 'Знаменитые газопылевые колонны, внутри которых прямо сейчас рождаются новые звёзды.'
+      },
+      {
+        id: 'carina', type: 'nebula', hasVideo: false, tag: 'Туманность • JWST',
+        name: 'Туманность Киля — Космические скалы',
+        ra: 159.3396, dec: -58.6272, minFov: 0.15, dist: '7 600 св. лет', hz: 0,
+        survey: 'CDS/P/JWST/F200W',
+        fallbackPhoto: ENDPOINTS.wikiBase + 'd/d0/Carina_Nebula_by_JWST.jpg/1024px-Carina_Nebula_by_JWST.jpg',
+        nasaQuery: 'Cosmic Cliffs Carina Webb',
+        desc: 'Сверхчёткий инфракрасный снимок телескопа «Джеймс Уэбб».'
+      },
+      {
+        id: 'whirlpool', type: 'galaxy', hasVideo: false, tag: 'Галактика • JWST',
+        name: 'Галактика Водоворот (M51)',
+        ra: 202.4696, dec: 47.1952, minFov: 0.14, dist: '23 млн св. лет', hz: 0,
+        survey: 'CDS/P/HST/color',
+        fallbackPhoto: ENDPOINTS.wikiBase + 'd/db/Messier51_sRGB.jpg/1024px-Messier51_sRGB.jpg',
+        nasaQuery: 'Whirlpool Galaxy M51 Webb Hubble',
+        desc: 'Спиральная галактика с чётко выраженными рукавами.'
+      }
+    ];
+
+    const TAG_STYLES = {
+      star: 't-star', nebula: 't-nebula', galaxy: 't-galaxy',
+      pulsar: 't-pulsar', bh: 't-bh'
+    };
+
+    const TelescopeReality = {
+      aladin: null,
+      currentObj: CURATED_DB[0],
+      mediaCache: {},
+      preferVideo: true,
+      currentHasVideo: false,
+      wideFov: 35,
+      isAnimatingZoom: false,
+
+      loadEngineScript() {
+        return new Promise((resolve, reject) => {
+          if (typeof A !== 'undefined') { resolve(); return; }
+          const script = document.createElement('script');
+          script.src = ENDPOINTS.aladinScript;
+          script.charset = 'utf-8';
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Не удалось загрузить движок неба'));
+          document.head.appendChild(script);
+        });
+      },
+
+      async init() {
+        try {
+          await this.loadEngineScript();
+          const startMap = () => {
+            this.aladin = A.aladin('#aladin-lite-div', {
+              survey: 'CDS/P/PanSTARRS/DR1/color-z-zg-g',
+              fov: this.wideFov,
+              target: '83.6331 22.0145',
+              showReticle: true,
+              showZoomControl: true,
+              showFullscreenControl: false,
+              showLayersControl: false
+            });
+
+            const viewport = document.getElementById('space-viewport');
+            viewport.addEventListener('wheel', () => { this.isAnimatingZoom = false; }, { passive: true });
+            viewport.addEventListener('touchstart', () => { this.isAnimatingZoom = false; }, { passive: true });
+
+            this.startOpticsLoop();
+            this.selectObject(CURATED_DB[0], true);
+          };
+
+          if (A.init && typeof A.init.then === 'function') {
+            A.init.then(startMap);
+          } else {
+            startMap();
+          }
+        } catch (err) {
+          document.getElementById('comp-title').innerText = 'Ошибка загрузки карты неба';
+          document.getElementById('comp-desc').innerText = 'Проверьте интернет-соединение и перезагрузите страницу.';
+        }
+      },
+
+      setSurvey(surveyId) {
+        if (!this.aladin) return;
+        this.aladin.setImageSurvey(surveyId);
+      },
+
+      async selectObject(obj, smoothDive = true) {
+        this.currentObj = obj;
+        this.isAnimatingZoom = false;
+
+        document.querySelectorAll('.obj-card').forEach(c => c.classList.remove('active'));
+        const card = document.getElementById('card-' + obj.id);
+        if (card) card.classList.add('active');
+
+        document.getElementById('comp-title').innerText = obj.name;
+        document.getElementById('comp-desc').innerText = obj.desc;
+        CosmosAudio.setObject(obj);
+
+        if (this.aladin && obj.survey) {
+          this.aladin.setImageSurvey(obj.survey);
+        }
+
+        await this.loadRealMedia(obj);
+
+        if (this.aladin) {
+          this.aladin.gotoRaDec(obj.ra, obj.dec);
+          if (smoothDive) {
+            this.aladin.setFoV(this.wideFov);
+            setTimeout(() => {
+              this.animateSmoothZoom(this.wideFov, obj.minFov || 0.1, 3800);
+            }, 150);
+          }
+        }
+      },
+
+      animateSmoothZoom(startFov, endFov, durationMs) {
+        if (!this.aladin) return;
+        this.isAnimatingZoom = true;
+        const startTime = performance.now();
+
+        const step = (now) => {
+          if (!this.isAnimatingZoom) return;
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / durationMs);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const currentFov = startFov * Math.pow(endFov / startFov, ease);
+          this.aladin.setFoV(currentFov);
+
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            this.isAnimatingZoom = false;
+          }
+        };
+        requestAnimationFrame(step);
+      },
+
+      onSliderZoom(percentVal) {
+        if (!this.aladin || !this.currentObj) return;
+        this.isAnimatingZoom = false;
+        const p = Number(percentVal) / 100;
+        const minFov = this.currentObj.minFov || 0.1;
+        const fov = this.wideFov * Math.pow(minFov / this.wideFov, p);
+        this.aladin.gotoRaDec(this.currentObj.ra, this.currentObj.dec);
+        this.aladin.setFoV(fov);
+      },
+
+      async queryNasaImage(q) {
+        const res = await fetch(`${ENDPOINTS.nasaSearch}?q=${encodeURIComponent(q)}&media_type=image`);
+        const data = await res.json();
+        const items = (data.collection && data.collection.items) || [];
+        if (items.length > 0 && items[0].links && items[0].links[0]) {
+          return items[0].links[0].href;
+        }
+        return '';
+      },
+
+      async loadRealMedia(obj) {
+        const lens = document.getElementById('reality-lens');
+        const videoEl = document.getElementById('lens-video');
+        lens.style.opacity = '0';
+        videoEl.style.display = 'none';
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        this.currentHasVideo = false;
+
+        const cacheKey = obj.id || obj.name;
+        if (!this.mediaCache[cacheKey]) {
+          this.mediaCache[cacheKey] = { photoUrl: obj.fallbackPhoto || '', videoUrl: '' };
+          const cleanQuery = (obj.nasaQuery || obj.name).replace(/^NAME\s+/i, '').trim();
+
+          try {
+            let foundPhoto = await this.queryNasaImage(cleanQuery);
+            if (!foundPhoto && obj.fallbackQuery) {
+              foundPhoto = await this.queryNasaImage(obj.fallbackQuery);
+            }
+            if (foundPhoto) {
+              this.mediaCache[cacheKey].photoUrl = foundPhoto;
+            }
+          } catch (e) {}
+
+          if (obj.nasaVideoQuery) {
+            try {
+              const vidRes = await fetch(`${ENDPOINTS.nasaSearch}?q=${encodeURIComponent(obj.nasaVideoQuery)}&media_type=video`);
+              const vidData = await vidRes.json();
+              const vItems = (vidData.collection && vidData.collection.items) || [];
+              if (vItems.length > 0 && vItems[0].href) {
+                const manifestRes = await fetch(vItems[0].href);
+                const assetUrls = await manifestRes.json();
+                const mp4 = assetUrls.find(u => u.endsWith('~medium.mp4') || u.endsWith('~small.mp4') || u.endsWith('~orig.mp4') || u.endsWith('.mp4'));
+                if (mp4) {
+                  this.mediaCache[cacheKey].videoUrl = mp4;
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
+        if ((this.currentObj.id || this.currentObj.name) !== cacheKey) return;
+
+        const media = this.mediaCache[cacheKey];
+        lens.style.backgroundImage = media.photoUrl ? `url('${media.photoUrl}')` : 'none';
+
+        if (media.videoUrl) {
+          this.currentHasVideo = true;
+          videoEl.src = media.videoUrl;
+          if (this.preferVideo) {
+            videoEl.style.display = 'block';
+            videoEl.play().catch(() => {});
+          }
+        }
+
+        this.renderComputerButtons();
+      },
+
+      toggleVideoPhotoMode() {
+        this.preferVideo = !this.preferVideo;
+        const videoEl = document.getElementById('lens-video');
+        if (this.currentHasVideo && this.preferVideo) {
+          videoEl.style.display = 'block';
+          videoEl.play().catch(() => {});
+        } else {
+          videoEl.pause();
+          videoEl.style.display = 'none';
+        }
+        this.renderComputerButtons();
+      },
+
+      renderComputerButtons() {
+        const box = document.getElementById('comp-actions');
+        let videoToggleHtml = '';
+        if (this.currentHasVideo) {
+          videoToggleHtml = this.preferVideo
+            ? `<button class="btn btn-danger" onclick="TelescopeReality.toggleVideoPhotoMode()">🖼️ Фото Ultra HD</button>`
+            : `<button class="btn" style="background:#10b981;" onclick="TelescopeReality.toggleVideoPhotoMode()">🎬 Живой таймлапс</button>`;
+        }
+
+        box.innerHTML = `
+          <button class="btn" onclick="TelescopeReality.selectObject(TelescopeReality.currentObj, true)">🔭 Плавно приблизить до предела</button>
+          ${videoToggleHtml}
+          <button class="btn btn-dark" onclick="TelescopeReality.onSliderZoom(0)">🌌 Отдалить (Не видно)</button>
+        `;
+      },
+
+      searchAny() {
+        const q = document.getElementById('sky-search').value.trim();
+        if (!q || !this.aladin) return;
+
+        this.aladin.gotoObject(q, {
+          success: () => {
+            const [ra, dec] = this.aladin.getRaDec();
+            this.selectObject({
+              id: 'search_' + Date.now(),
+              name: q,
+              ra, dec, minFov: 0.10,
+              survey: 'CDS/P/HST/color',
+              dist: 'Каталог SIMBAD',
+              nasaQuery: q,
+              fallbackQuery: 'nebula galaxy Hubble',
+              nasaVideoQuery: q,
+              desc: `Объект ${q}. Крутите приближение, чтобы из глубины неба проступил реальный снимок телескопа.`
+            }, true);
+          },
+          error: () => {
+            alert('Объект "' + q + '" не найден в каталоге SIMBAD. Попробуйте: M1, NGC 6302, Sirius, M31.');
+          }
+        });
+      },
+
+      startOpticsLoop() {
+        setInterval(() => {
+          if (!this.aladin || !this.currentObj) return;
+          let fov = this.aladin.getFoV()[0];
+          const minFov = this.currentObj.minFov || 0.1;
+
+          // ЖЁСТКИЙ ОПТИЧЕСКИЙ ПРЕДЕЛ: дальше приблизить нельзя
+          if (fov < minFov) {
+            fov = minFov;
+            this.aladin.setFoV(minFov);
+          }
+
+          const [ra, dec] = this.aladin.getRaDec();
+          const zoomX = Math.max(1, Math.round(60 / fov));
+          document.getElementById('tel-zoom').innerText = zoomX + 'x';
+          document.getElementById('tel-fov').innerText = fov < 1 ? (fov * 60).toFixed(2) + "'" : fov.toFixed(2) + "°";
+          document.getElementById('tel-coords').innerText = `${ra.toFixed(3)}°, ${dec.toFixed(3)}°`;
+
+          const logMax = Math.log(this.wideFov);
+          const logMin = Math.log(minFov);
+          const logCur = Math.log(Math.min(this.wideFov, Math.max(minFov, fov)));
+          let zoomProgress = (logMax - logCur) / (logMax - logMin);
+          zoomProgress = Math.max(0, Math.min(1, zoomProgress));
+
+          const pct = Math.round(zoomProgress * 100);
+          document.getElementById('optical-zoom-slider').value = pct;
+          document.getElementById('zoom-pct-label').innerText = pct + '%';
+
+          const dRa = (this.currentObj.ra - ra) * Math.cos(dec * Math.PI / 180);
+          const dDec = this.currentObj.dec - dec;
+          const dist = Math.sqrt(dRa * dRa + dDec * dDec);
+
+          const lens = document.getElementById('reality-lens');
+          const limitBadge = document.getElementById('zoom-limit-badge');
+          const clarityLabel = document.getElementById('comp-clarity');
+
+          const hasLensMedia = lens.style.backgroundImage !== 'none' || this.currentHasVideo;
+          let visibility = 0;
+          if (hasLensMedia && zoomProgress > 0.35 && dist <= fov * 0.65) {
+            visibility = (zoomProgress - 0.35) / 0.65;
+            visibility = Math.max(0, Math.min(1, visibility));
+          }
+
+          const clarityPct = hasLensMedia ? Math.round(visibility * 100) : pct;
+          clarityLabel.innerText = pct >= 98 ? 'Чёткость: 100% (ПРЕДЕЛ ОПТИКИ)' : `Фокусировка: ${clarityPct}%`;
+
+          const blurPx = ((1 - visibility) * 16).toFixed(1);
+          const scaleVal = (0.25 + visibility * 0.75).toFixed(3);
+          lens.style.opacity = (visibility * 0.98).toFixed(2);
+          lens.style.filter = `blur(${blurPx}px)`;
+          lens.style.transform = `translate(-50%, -50%) scale(${scaleVal})`;
+
+          if (pct >= 98) {
+            limitBadge.style.display = 'flex';
+            limitBadge.innerText = (this.currentHasVideo && this.preferVideo)
+              ? '🎬 МАКСИМАЛЬНЫЙ ЗУМ • ЖИВОЙ ТАЙМЛАПС (ПРЕДЕЛ ОПТИКИ)'
+              : '● МАКСИМАЛЬНЫЙ ЗУМ • 100% ЧЁТКОСТЬ (ПРЕДЕЛ ОПТИКИ)';
+          } else {
+            limitBadge.style.display = 'none';
+          }
+        }, 60);
+      }
+    };
+
+    const LiveDatabase = {
+      loadedItems: [],
+
+      async loadClassList() {
+        if (!TelescopeReality.aladin) return;
+        const otype = document.getElementById('db-class-select').value;
+        const statusEl = document.getElementById('live-db-status');
+        const listEl = document.getElementById('live-db-list');
+
+        statusEl.innerText = 'Загрузка реальных координат из базы SIMBAD...';
+        listEl.innerHTML = '';
+
+        const fallbackMap = {
+          Psr: 'pulsar Chandra',
+          BH: 'black hole jet Chandra',
+          PN: 'planetary nebula Hubble',
+          HII: 'nebula Webb Hubble',
+          SNR: 'supernova remnant Chandra',
+          G: 'spiral galaxy Hubble'
+        };
+
+        const adql = `SELECT TOP 250 main_id, ra, dec, otype_txt FROM basic WHERE otype = '${otype}' AND ra IS NOT NULL AND dec IS NOT NULL`;
+        const url = `${ENDPOINTS.simbadTap}?request=doQuery&lang=adql&format=json&query=${encodeURIComponent(adql)}`;
+
+        try {
+          const res = await fetch(url);
+          const json = await res.json();
+
+          this.loadedItems = (json.data || []).map((row, idx) => {
+            const cleanName = row[0].replace(/^NAME\s+/i, '').trim();
+            return {
+              id: 'simbad_' + idx + '_' + Date.now(),
+              name: cleanName,
+              ra: row[1],
+              dec: row[2],
+              minFov: 0.10,
+              survey: (otype === 'Psr' || otype === 'BH' || otype === 'SNR') ? 'CDS/P/Chandra/color' : 'CDS/P/HST/color',
+              dist: row[3] || otype,
+              nasaQuery: cleanName,
+              fallbackQuery: fallbackMap[otype] || 'deep space Hubble',
+              desc: `Реальный объект из базы SIMBAD (${row[3] || otype}). Приближайте экран, чтобы проявить снимок обсерватории.`
+            };
+          });
+
+          statusEl.innerText = `Загружено объектов: ${this.loadedItems.length}. Нажмите на любой!`;
+          listEl.innerHTML = this.loadedItems.map((item, i) => `
+            <div class="obj-card" id="card-${item.id}" onclick="TelescopeReality.selectObject(LiveDatabase.loadedItems[${i}], true)">
+              <div class="obj-head">
+                <span class="obj-name">${item.name}</span>
+                <span class="tag t-pulsar">${item.dist}</span>
+              </div>
+              <div class="obj-stats">
+                <span>RA: ${item.ra.toFixed(3)}° • DEC: ${item.dec.toFixed(3)}°</span>
+                <span>🔭 Навести и приблизить</span>
+              </div>
+            </div>
+          `).join('');
+        } catch (err) {
+          statusEl.innerText = 'Ошибка связи с сервером SIMBAD. Проверьте интернет.';
+        }
+      }
+    };
+
+    const CosmosAudio = {
+      ctx: null, timer: null, playing: false, currentObj: null,
+      setObject(obj) { this.currentObj = obj; if (this.playing) { this.stop(); this.start(); } },
+      toggle() { this.playing ? this.stop() : this.start(); },
+      start() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.playing = true;
+        const btn = document.getElementById('audio-btn');
+        btn.innerText = '⏹ Выключить звук космоса';
+        btn.classList.add('btn-danger');
+        const hz = this.currentObj && this.currentObj.hz ? this.currentObj.hz : 0;
+        if (hz > 0) {
+          document.getElementById('audio-desc').innerText = `Пульсар ${this.currentObj.name}: ${hz} импульсов/сек.`;
+          this.timer = setInterval(() => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(175, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.025);
+            gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.03);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(); osc.stop(this.ctx.currentTime + 0.03);
+          }, 1000 / hz);
+        } else {
+          document.getElementById('audio-desc').innerText = 'Глубокий космический радиофон.';
+          this.timer = setInterval(() => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(55 + Math.random() * 25, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.4);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(); osc.stop(this.ctx.currentTime + 1.4);
+          }, 1200);
+        }
+      },
+      stop() {
+        this.playing = false;
+        clearInterval(this.timer);
+        const btn = document.getElementById('audio-btn');
+        btn.innerText = '▶ Включить звук космоса';
+        btn.classList.remove('btn-danger');
+      }
+    };
+
+    const FlightLog = {
+      save() {
+        if (!TelescopeReality.aladin) return;
+        const name = prompt('Название точки:', document.getElementById('comp-title').innerText);
+        if (!name) return;
+        const [ra, dec] = TelescopeReality.aladin.getRaDec();
+        const logs = JSON.parse(localStorage.getItem('telescope_reality_logs') || '[]');
+        logs.push({ name, ra, dec });
+        localStorage.setItem('telescope_reality_logs', JSON.stringify(logs));
+        this.render();
+      },
+      del(i) {
+        const logs = JSON.parse(localStorage.getItem('telescope_reality_logs') || '[]');
+        logs.splice(i, 1);
+        localStorage.setItem('telescope_reality_logs', JSON.stringify(logs));
+        this.render();
+      },
+      render() {
+        const el = document.getElementById('log-list');
+        const logs = JSON.parse(localStorage.getItem('telescope_reality_logs') || '[]');
+        if (!logs.length) { el.innerHTML = 'Журнал пуст.'; return; }
+        el.innerHTML = logs.map((l, i) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
+            <span style="color:#fff; cursor:pointer;" onclick="TelescopeReality.selectObject({name:'${l.name.replace(/'/g, "\\'")}', ra:${l.ra}, dec:${l.dec}, minFov:0.1, nasaQuery:'${l.name.replace(/'/g, "\\'")}', fallbackQuery:'nebula Hubble', desc:'Сохранённая точка'}, true)">📍 ${l.name}</span>
+            <button class="pill" onclick="FlightLog.del(${i})">✕</button>
+          </div>
+        `).join('');
+      }
+    };
+
+    const UI = {
+      filter: 'all',
+      openTab(id, btn) {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('pane-' + id).classList.add('active');
+      },
+      setFilter(type, btn) {
+        this.filter = type;
+        document.querySelectorAll('.pills .pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        this.renderCatalog();
+      },
+      toggleZen() {
+        document.body.classList.toggle('zen-mode');
+        setTimeout(() => {
+          if (TelescopeReality.aladin && TelescopeReality.aladin.view) {
+            TelescopeReality.aladin.view.fixLayoutDimensions();
+          }
+        }, 100);
+      },
+      renderCatalog() {
+        let items = CURATED_DB;
+        if (this.filter === 'video') items = CURATED_DB.filter(x => x.hasVideo);
+        else if (this.filter !== 'all') items = CURATED_DB.filter(x => x.type === this.filter);
+
+        document.getElementById('catalog-container').innerHTML = items.map(o => `
+          <div class="obj-card ${TelescopeReality.currentObj && TelescopeReality.currentObj.id === o.id ? 'active' : ''}" id="card-${o.id}" onclick='TelescopeReality.selectObject(${JSON.stringify(o).replace(/'/g, "&#39;")}, true)'>
+            <div class="obj-head">
+              <span class="obj-name">${o.name}</span>
+              <span class="tag ${o.hasVideo ? 't-video' : (TAG_STYLES[o.type] || '')}">${o.tag}</span>
+            </div>
+            <div class="obj-desc">${o.desc}</div>
+            <div class="obj-stats">
+              <span>Дистанция: ${o.dist}</span>
+              <span>${o.hasVideo ? '🎬 Живой таймлапс' : '🖼️ Фото Ultra HD'}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    };
+
+    UI.renderCatalog();
+    FlightLog.render();
+    TelescopeReality.init();
+  </script>
+</body>
+</html>
