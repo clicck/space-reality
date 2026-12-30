@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТЕЛЕСКОП РЕАЛИТИ v11.1 — Одно настоящее фото</title>
+  <title>ТЕЛЕСКОП РЕАЛИТИ v11.3 — Магнетары + чистые снимки</title>
   <style>
     :root {
       --bg-void: #020306;
@@ -82,12 +82,12 @@
     #media-frame {
       width: 100%; height: 100%; position: relative;
       mix-blend-mode: screen;
-      -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 82%);
-      mask-image: radial-gradient(ellipse 50% 50% at center, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 82%);
+      -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 78%);
+      mask-image: radial-gradient(ellipse 50% 50% at center, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 78%);
     }
     #real-photo, #real-video {
       width: 100%; height: 100%; object-fit: contain; display: block;
-      filter: contrast(120%) brightness(105%);
+      filter: contrast(125%) brightness(108%);
     }
     #real-video { position: absolute; inset: 0; display: none; }
 
@@ -184,14 +184,14 @@
     <div class="brand-bar">
       <div>
         <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
-        <div class="brand-sub">● Одно настоящее фото v11.1</div>
+        <div class="brand-sub">● Магнетары + чистые снимки v11.3</div>
       </div>
       <button class="btn btn-dark" onclick="document.body.classList.toggle('zen-mode')">⛶ Экран</button>
     </div>
 
     <div class="pane">
       <div class="search-row">
-        <input type="text" id="sky-search" placeholder="Поиск (M1, M87, HIP 12345...)" onkeydown="if(event.key==='Enter') App.search()" />
+        <input type="text" id="sky-search" placeholder="Поиск (M1, M87, SGR 1900...)" onkeydown="if(event.key==='Enter') App.search()" />
         <button class="btn" onclick="App.search()">НАВЕСТИ</button>
       </div>
 
@@ -292,8 +292,10 @@
       'CDS/P/Chandra/color': 0.03
     };
 
+    const DEEP_FACTOR = 3.6;
+
     // ============================================================
-    // ОФИЦИАЛЬНЫЕ СНИМКИ (Wikimedia Commons — точные имена файлов)
+    // ОФИЦИАЛЬНЫЕ СНИМКИ
     // ============================================================
     const OFFICIAL_PHOTOS = {
       m87: [
@@ -301,9 +303,11 @@
         'Black hole - Messier 87.jpg'
       ],
       sga: [
-        'Sgr A* black hole.jpg',
+        'Sgr A* black hole (EHT).jpg',
+        'Sagittarius A* black hole (EHT).jpg',
+        'Black hole - Sgr A*.jpg',
         'Sagittarius A* black hole.jpg',
-        'Sgr A* black hole (EHT).jpg'
+        'Sgr A* black hole.jpg'
       ],
       crab: [
         'Crab Pulsar.jpg',
@@ -320,7 +324,8 @@
     };
 
     // ============================================================
-    // КАТАЛОГ (без Луны, без планет)
+    // КАТАЛОГ: чёрные дыры, пульсары, магнетары, нейтронные звёзды,
+    // туманности (3D), галактики, скопления, звёзды (без Луны/планет)
     // ============================================================
     const OBJECTS = [
       {
@@ -330,6 +335,8 @@
         videoQuery: 'Sun SDO',
         desc: 'Наша звезда. Снимки Solar Dynamics Observatory в ультрафиолете — корона, протуберанцы, активные области.'
       },
+
+      // ---------- ЧЁРНЫЕ ДЫРЫ (2) ----------
       {
         id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Первый снимок',
         ra: 187.7059, dec: 12.3911, minFov: 0.045, angDeg: 0.026,
@@ -344,6 +351,8 @@
         videoQuery: 'Sagittarius A*',
         desc: 'Реальный снимок сверхмассивной чёрной дыры в центре нашего Млечного Пути.'
       },
+
+      // ---------- ПУЛЬСАРЫ (3) ----------
       {
         id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: 'Чандра • Внутри туманности',
         ra: 83.6331, dec: 22.0145, minFov: 0.08, angDeg: 0.048,
@@ -365,6 +374,101 @@
         videoQuery: 'PSR B1509-58',
         desc: 'Рентгеновская туманность MSH 15-52 вокруг пульсара B1509-58, по форме похожая на руку.'
       },
+
+      // ---------- МАГНЕТАРЫ И НЕЙТРОННЫЕ ЗВЁЗДЫ ----------
+      {
+        id: 'sgr1900', name: 'Магнетар SGR 1900+14 (Кольцо Спитцера)', tag: 'Спитцер • Магнетар',
+        ra: 286.81, dec: 9.32, minFov: 0.25, angDeg: 0.35,
+        photoQueries: ['SGR 1900+14 Spitzer', 'SGR 1900+14 ring'],
+        videoQuery: 'SGR 1900+14',
+        desc: 'Магнетар в созвездии Орла. Известен гигантской вспышкой 1998 года и инфракрасным кольцом пылевого эха, снятым Spitzer.'
+      },
+      {
+        id: 'sgr1806', name: 'Магнетар SGR 1806-20', tag: 'Чандра • Магнетар',
+        ra: 272.16, dec: -20.41, minFov: 0.12, angDeg: 0.18,
+        photoQueries: ['SGR 1806-20 Chandra', 'SGR 1806-20 magnetar'],
+        videoQuery: 'SGR 1806-20',
+        desc: 'Магнетар, выдавший рекордную вспышку 27 декабря 2004 года. Находится в остатке сверхновой G10.0-0.3.'
+      },
+      {
+        id: 'kes73', name: 'Магнетар 1E 1841-045 (Kes 73)', tag: 'Чандра • Магнетар в остатке',
+        ra: 280.33, dec: -4.92, minFov: 0.12, angDeg: 0.15,
+        photoQueries: ['Kes 73 Chandra magnetar', '1E 1841-045 Chandra'],
+        videoQuery: 'Kes 73 magnetar',
+        desc: 'Магнетар внутри остатка сверхновой Kes 73. Снимок Chandra показывает раскалённый газ и центральный компактный источник.'
+      },
+      {
+        id: '4u0142', name: 'Магнетар 4U 0142+61 (Диск обломков)', tag: 'Спитцер • Магнетар',
+        ra: 26.59, dec: 61.75, minFov: 0.1, angDeg: 0.12,
+        photoQueries: ['4U 0142+61 Spitzer', '4U 0142+61 magnetar'],
+        videoQuery: '4U 0142+61',
+        desc: 'Магнетар в Кассиопее. Spitzer обнаружил вокруг него диск из обломков — возможный остаток разрушенной планетной системы.'
+      },
+      {
+        id: 'westerlund1', name: 'Магнетар в Westerlund 1 (CXOU J164710.2-455216)', tag: 'Хаббл • Магнетар в скоплении',
+        ra: 251.77, dec: -45.85, minFov: 0.18, angDeg: 0.25,
+        photoQueries: ['Westerlund 1 Hubble', 'CXOU J164710.2-455216 magnetar'],
+        videoQuery: 'Westerlund 1',
+        desc: 'Магнетар в массивном звёздном скоплении Westerlund 1. Снят Hubble и Chandra.'
+      },
+      {
+        id: 'sgr1935', name: 'Магнетар SGR 1935+2154 (Источник FRB 200428)', tag: 'Хаббл • Магнетар + FRB',
+        ra: 293.73, dec: 21.89, minFov: 0.18, angDeg: 0.25,
+        photoQueries: ['SGR 1935+2154 Hubble', 'SGR 1935+2154 magnetar'],
+        videoQuery: 'SGR 1935+2154',
+        desc: 'Магнетар в созвездии Лисички. В 2020 году дал первый зарегистрированный быстрый радиовсплеск (FRB) внутри нашей Галактики.'
+      },
+      {
+        id: 'ctb109', name: 'Магнетар 1E 2259+586 (Туманность CTB 109)', tag: 'Чандра • Магнетар в SNR',
+        ra: 345.28, dec: 58.81, minFov: 0.22, angDeg: 0.35,
+        photoQueries: ['CTB 109 Chandra', '1E 2259+586 magnetar'],
+        videoQuery: 'CTB 109',
+        desc: 'Магнетар в центре остатка сверхновой CTB 109 (G109.1-1.0). Chandra показывает полукруглую оболочку остатка.'
+      },
+      {
+        id: 'sgr0501', name: 'Магнетар SGR 0501+4516', tag: 'XMM / Чандра • Магнетар',
+        ra: 75.29, dec: 45.27, minFov: 0.1, angDeg: 0.15,
+        photoQueries: ['SGR 0501+4516', 'SGR 0501+4516 magnetar'],
+        videoQuery: 'SGR 0501+4516',
+        desc: 'Магнетар в созвездии Возничего, открытый в 2008 году по вспышке.'
+      },
+      {
+        id: '1e1048', name: 'Магнетар 1E 1048.1-5937', tag: 'Чандра • Магнетар',
+        ra: 162.25, dec: -59.88, minFov: 0.1, angDeg: 0.12,
+        photoQueries: ['1E 1048.1-5937 Chandra', '1E 1048.1-5937 magnetar'],
+        videoQuery: '1E 1048.1-5937',
+        desc: 'Магнетар в созвездии Киля. Один из первых открытых аномальных рентгеновских пульсаров (AXP).'
+      },
+      {
+        id: '1rxs1708', name: 'Магнетар 1RXS J170849.0-400910', tag: 'Чандра • Магнетар',
+        ra: 257.20, dec: -40.15, minFov: 0.1, angDeg: 0.12,
+        photoQueries: ['1RXS J170849.0-400910', '1RXS J170849 Chandra'],
+        videoQuery: '1RXS J170849',
+        desc: 'Магнетар в созвездии Скорпиона, один из ярчайших в рентгеновском диапазоне.'
+      },
+      {
+        id: 'rxj1856', name: 'Нейтронная звезда RX J1856.5-3754', tag: 'Чандра • Близкая нейтронная звезда',
+        ra: 284.14, dec: -37.91, minFov: 0.06, angDeg: 0.01,
+        photoQueries: ['RX J1856.5-3754 Chandra', 'RX J1856 neutron star'],
+        videoQuery: 'RX J1856',
+        desc: 'Одна из ближайших к Земле нейтронных звёзд (около 400 световых лет). Chandra измерил её тепловое излучение.'
+      },
+      {
+        id: 'j0437', name: 'Миллисекундный пульсар PSR J0437-4715', tag: 'Чандра • Пульсар',
+        ra: 69.32, dec: -47.25, minFov: 0.08, angDeg: 0.02,
+        photoQueries: ['PSR J0437-4715 Chandra', 'PSR J0437-4715'],
+        videoQuery: 'PSR J0437-4715',
+        desc: 'Ближайший миллисекундный пульсар. Chandra зафиксировал рентгеновское излучение его горячих полярных областей.'
+      },
+      {
+        id: 'geminga', name: 'Пульсар Геминга (Geminga)', tag: 'Чандра • Нейтронная звезда',
+        ra: 98.48, dec: 17.77, minFov: 0.25, angDeg: 0.25,
+        photoQueries: ['Geminga pulsar Chandra', 'Geminga neutron star'],
+        videoQuery: 'Geminga',
+        desc: 'Близкая нейтронная звезда в созвездии Близнецов, один из ярчайших источников гамма-излучения на небе.'
+      },
+
+      // ---------- ТУМАННОСТИ (3D-ПОЛЁТ) ----------
       {
         id: 'm42', name: 'Туманность Ориона (M42)', tag: 'Хаббл • 3D-полёт',
         ra: 83.822, dec: -5.391, minFov: 0.25, angDeg: 0.55, isNebula: true,
@@ -470,6 +574,8 @@
         videoQuery: 'Crab Nebula',
         desc: 'Остаток сверхновой 1054 года — газовые волокна вокруг пульсара.'
       },
+
+      // ---------- ГАЛАКТИКИ ----------
       {
         id: 'm31', name: 'Галактика Андромеда (M31)', tag: 'Хаббл • Спиральная',
         ra: 10.685, dec: 41.269, minFov: 1.5, angDeg: 3.0,
@@ -519,6 +625,8 @@
         videoQuery: 'Centaurus A',
         desc: 'Ближайшая радиогалактика с активным ядром.'
       },
+
+      // ---------- СКОПЛЕНИЯ ----------
       {
         id: 'pleiades', name: 'Плеяды (M45)', tag: 'Хаббл • Рассеянное скопление',
         ra: 56.75, dec: 24.1167, minFov: 1.0, angDeg: 2.0,
@@ -561,13 +669,8 @@
         videoQuery: 'Double Cluster Perseus',
         desc: 'Два ярких рассеянных скопления рядом друг с другом.'
       },
-      {
-        id: 'siriusa', name: 'Сириус A (α Большого Пса)', tag: 'Хаббл • Ярчайшая звезда',
-        ra: 101.287, dec: -16.716, minFov: 0.02, angDeg: 0.006,
-        photoQueries: ['Sirius A Hubble', 'Sirius star Hubble'],
-        videoQuery: 'Sirius star',
-        desc: 'Ярчайшая звезда ночного неба. Компаньон — белый карлик Сириус B.'
-      },
+
+      // ---------- БЕЛЫЕ КАРЛИКИ ----------
       {
         id: 'siriusb', name: 'Сириус B (Белый карлик)', tag: 'Хаббл • Первый белый карлик',
         ra: 101.287, dec: -16.716, minFov: 0.02, angDeg: 0.01,
@@ -602,6 +705,15 @@
         photoQueries: ["Cat's Eye Nebula Hubble NGC 6543", "NGC 6543 Hubble"],
         videoQuery: "Cat's Eye Nebula",
         desc: 'Центральная звезда туманности «Кошачий глаз» — раскалённый белый карлик.'
+      },
+
+      // ---------- ЗВЁЗДЫ ----------
+      {
+        id: 'siriusa', name: 'Сириус A (α Большого Пса)', tag: 'Хаббл • Ярчайшая звезда',
+        ra: 101.287, dec: -16.716, minFov: 0.02, angDeg: 0.006,
+        photoQueries: ['Sirius A Hubble', 'Sirius star Hubble'],
+        videoQuery: 'Sirius star',
+        desc: 'Ярчайшая звезда ночного неба. Компаньон — белый карлик Сириус B.'
       },
       {
         id: 'betelgeuse', name: 'Бетельгейзе (α Ориона)', tag: 'Хаббл • Красный сверхгигант',
@@ -751,6 +863,13 @@
         desc: 'Ультрахолодный карлик с семью экзопланетами.'
       }
     ];
+
+    // Нормализация minFov под DEEP_FACTOR
+    OBJECTS.forEach(o => {
+      const a = o.angDeg || 0.05;
+      const target = a / DEEP_FACTOR;
+      if (!o.minFov || o.minFov > target) o.minFov = target;
+    });
 
     // ============================================================
     // 3D-ПОЛЁТ
@@ -1041,7 +1160,7 @@
     // ============================================================
     // ОСНОВНОЕ ПРИЛОЖЕНИЕ
     // ============================================================
-    const BAD_WORDS = /(diagram|illustration|artist|concept|drawing|chart|label|annotat|labell|scheme|infographic|comparison|timeline|logo|icon|svg|map|graph|plot|poster|cutout|spectrum|orbit|trajectory|light.?curve|caption|text|letter|font)/i;
+    const BAD_WORDS = /(diagram|illustration|artist|concept|drawing|chart|label|annotat|labell|scheme|infographic|comparison|panel|figure|vs\.?|left|right|two|multi|inset|model|simulation|reconstruction|impression|timeline|logo|icon|svg|map|graph|plot|poster|cutout|spectrum|orbit|trajectory|light.?curve|caption|text|letter|font)/i;
 
     const App = {
       aladin: null,
@@ -1209,20 +1328,29 @@
         this.expectedAladinFov = this.aladin.getFoV()[0];
       },
 
-      // ---------- Официальные фото ----------
+      // ---------- Официальные фото с валидацией ----------
       async fetchOfficial(obj) {
         const titles = OFFICIAL_PHOTOS[obj.id];
         if (!titles) return null;
+        const maxAspect = (obj.id === 'sga' || obj.id === 'm87') ? 1.55 : 2.2;
+
         for (const t of titles) {
           try {
-            const url = `${API_HOSTS.commons}?action=query&titles=File:${encodeURIComponent(t)}&prop=imageinfo&iiprop=url&iiurlwidth=1600&format=json&origin=*`;
+            const url = `${API_HOSTS.commons}?action=query&titles=File:${encodeURIComponent(t)}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1600&format=json&origin=*`;
             const res = await fetch(url);
             const data = await res.json();
             const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
             for (const p of pages) {
               if (p.missing !== undefined) continue;
               const info = p.imageinfo && p.imageinfo[0];
-              if (info) return info.thumburl || info.url;
+              if (!info) continue;
+              const w = info.width || info.thumbwidth || 0;
+              const h = info.height || info.thumbheight || 0;
+              if (w < 600 || h < 400) continue;
+              const aspect = w / h;
+              if (aspect > maxAspect || aspect < 0.5) continue;
+              if (BAD_WORDS.test(p.title || '') || BAD_WORDS.test(t)) continue;
+              return info.thumburl || info.url;
             }
           } catch (e) {}
         }
@@ -1233,7 +1361,6 @@
       async fetchMedia(obj) {
         if (this.cache[obj.id]) return this.cache[obj.id];
 
-        // 1. Официальное фото (чёрные дыры, пульсары)
         const official = await this.fetchOfficial(obj);
         if (official) {
           const resObj = { photos: [official], videos: [] };
@@ -1241,8 +1368,9 @@
           return resObj;
         }
 
-        // 2. Поиск — берём ТОЛЬКО 1 лучшее фото
         const queries = obj.photoQueries || [obj.photoQuery || obj.name];
+        const isCompact = (obj.id === 'sga' || obj.id === 'm87');
+        const maxAspect = isCompact ? 1.55 : 2.2;
 
         const requestList = async (searchStr, isVideo) => {
           const type = isVideo ? 'video' : 'bitmap';
@@ -1270,7 +1398,9 @@
             const items = await requestList(q, false);
             const clean = items.filter(it => {
               if (!/^image\/(jpeg|png|webp)/i.test(it.mime)) return false;
-              if (it.width < 700 || it.height < 450) return false;
+              if (it.width < 600 || it.height < 400) return false;
+              const aspect = it.width / it.height;
+              if (aspect > maxAspect || aspect < 0.5) return false;
               if (BAD_WORDS.test(it.title) || BAD_WORDS.test(it.url)) return false;
               return true;
             });
@@ -1298,8 +1428,16 @@
         return resObj;
       },
 
+      normalizeObj(obj) {
+        const a = obj.angDeg || 0.05;
+        const target = a / DEEP_FACTOR;
+        if (!obj.minFov || obj.minFov > target) obj.minFov = target;
+        return obj;
+      },
+
       async select(obj, dive = true) {
         if (NebulaFlight.active) NebulaFlight.exit();
+        this.normalizeObj(obj);
         this.cur = obj;
         this.animating = false;
         this.idx = 0;
@@ -1515,7 +1653,7 @@
             const screenW = vp.clientWidth || 800;
             const screenH = vp.clientHeight || 600;
             const rawPx = ((this.cur.angDeg || 0.05) / vFov) * screenW;
-            const maxDim = Math.max(screenW, screenH) * 1.35;
+            const maxDim = Math.max(screenW, screenH) * 5;
             const sz = Math.max(24, Math.min(maxDim, rawPx));
 
             const aspect = this.mediaAspect || 1;
