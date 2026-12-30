@@ -3,10 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#020306" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Телескоп Реалити" />
-  <title>ТЕЛЕСКОП РЕАЛИТИ — Единая бесшовная карта Вселенной</title>
+  <title>ТЕЛЕСКОП РЕАЛИТИ</title>
   <style>
     :root {
       --bg-void: #020306;
@@ -19,770 +16,435 @@
       --text-main: #f8fafc;
       --text-dim: #94a3b8;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg-void); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
 
-    /* ЛЕВАЯ КОМАНДНАЯ ПАНЕЛЬ */
     #command-deck {
-      width: 390px;
-      background: var(--panel-bg);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      z-index: 30;
-      box-shadow: 10px 0 40px rgba(0,0,0,0.92);
-      backdrop-filter: blur(14px);
+      width: 380px; background: var(--panel-bg); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 30;
     }
     body.zen-mode #command-deck { display: none; }
 
     .brand-bar {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      background: linear-gradient(135deg, #0f172a 0%, #060913 100%);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
     }
-    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 1.3px; color: var(--accent); }
-    .brand-sub { font-size: 11px; color: var(--emerald); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
-    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .brand-title { font-size: 16px; font-weight: 800; color: var(--accent); }
+    .brand-sub { font-size: 11px; color: var(--emerald); margin-top: 2px; }
 
-    .nav-tabs { display: flex; border-bottom: 1px solid var(--border); background: #05080f; }
-    .nav-tab {
-      flex: 1; padding: 11px 4px; background: none; border: none; color: var(--text-dim);
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
-      cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s;
-    }
-    .nav-tab:hover { color: #fff; }
-    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
-
-    .pane { flex: 1; overflow-y: auto; padding: 14px; display: none; flex-direction: column; gap: 12px; }
-    .pane.active { display: flex; }
-
+    .pane { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .search-row { display: flex; gap: 6px; }
-    input[type="text"], select {
+    input[type="text"] {
       flex: 1; background: #03050a; border: 1px solid var(--border); color: #fff;
-      padding: 9px 12px; border-radius: 6px; font-size: 13px;
+      padding: 8px 10px; border-radius: 6px; font-size: 13px;
     }
-    input[type="text"]:focus, select:focus { outline: none; border-color: var(--accent); }
 
     .btn {
-      background: var(--accent); color: #020617; border: none; padding: 8px 13px;
-      border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.15s;
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      background: var(--accent); color: #020617; border: none; padding: 8px 12px;
+      border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer;
     }
-    .btn:hover { filter: brightness(1.15); }
     .btn-dark { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
-    .btn-dark:hover { border-color: var(--accent); color: var(--accent); }
     .btn-danger { background: var(--rose); color: #fff; }
     .btn-emerald { background: var(--emerald); color: #020617; }
 
-    .pills { display: flex; gap: 5px; flex-wrap: wrap; }
-    .pill {
-      background: var(--card-bg); border: 1px solid var(--border); color: var(--text-dim);
-      padding: 4px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer;
-    }
-    .pill.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: var(--accent); }
-
-    /* КАРТОЧКИ ОБЪЕКТОВ */
     .obj-card {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px; cursor: pointer; transition: 0.16s; margin-bottom: 7px;
+      padding: 10px; cursor: pointer; transition: 0.15s;
     }
-    .obj-card:hover { border-color: var(--accent); transform: translateX(3px); }
-    .obj-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); box-shadow: 0 0 18px rgba(56, 189, 248, 0.15); }
-    .obj-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .obj-card:hover, .obj-card.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); }
+    .obj-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
     .obj-name { font-weight: 700; font-size: 13px; color: #fff; }
-    .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; }
-    .t-video { background: rgba(244, 63, 94, 0.25); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.55); }
-    .t-star { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.45); }
-    .t-nebula { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
-    .t-galaxy { background: rgba(56, 189, 248, 0.2); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
-    .t-pulsar { background: rgba(192, 132, 252, 0.22); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.5); }
-    .t-bh { background: rgba(244, 63, 94, 0.22); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
-    .obj-desc { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
-    .obj-stats { margin-top: 5px; font-size: 10px; font-family: monospace; color: var(--accent); display: flex; justify-content: space-between; }
+    .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(244,63,94,0.25); color: #fda4af; }
+    .obj-desc { font-size: 11px; color: var(--text-dim); line-height: 1.35; }
 
-    .box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
-    .box-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-
-    /* ЭКРАН КОСМОСА */
     #space-viewport { flex: 1; position: relative; height: 100%; background: #000; overflow: hidden; }
-    #aladin-lite-div { width: 100%; height: 100%; transition: filter 0.3s ease; }
-
+    #aladin-lite-div { width: 100%; height: 100%; transition: filter 0.2s; }
     .aladin-box, .aladin-location, .aladin-fov, .aladin-goto-box { display: none !important; }
 
-    /* ОБЪЕКТ В ЦЕНТРЕ ТУМАННОСТИ/ГАЛАКТИКИ */
-    #celestial-body-anchor {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 15;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      will-change: left, top, width, height;
+    /* ЯДРО ОБЪЕКТА В ЦЕНТРЕ ТУМАННОСТИ */
+    #celestial-anchor {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      pointer-events: none; z-index: 20; display: flex; align-items: center; justify-content: center;
     }
-
     #celestial-glow {
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(56,189,248,0.75) 35%, rgba(56,189,248,0) 72%);
-      pointer-events: none;
+      position: absolute; inset: 0; border-radius: 50%;
+      background: radial-gradient(circle, #fff 0%, rgba(56,189,248,0.8) 35%, transparent 72%);
+    }
+    #celestial-canvas {
+      width: 100%; height: 100%; border-radius: 50%; display: block;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.45);
     }
 
-    #celestial-media-wrap {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      overflow: hidden;
-      background: #000;
-      box-shadow: 0 0 28px rgba(56, 189, 248, 0.55);
-    }
-
-    #celestial-img, #celestial-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    #celestial-video {
-      position: absolute;
-      inset: 0;
-      display: none;
-    }
-
-    #celestial-media-wrap::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      box-shadow: inset 0 0 22px 10px rgba(0, 0, 0, 0.85);
-      pointer-events: none;
-    }
-
-    #zen-exit-btn {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      z-index: 35;
-      display: none;
-    }
+    #zen-exit-btn { position: absolute; top: 14px; left: 14px; z-index: 35; display: none; }
     body.zen-mode #zen-exit-btn { display: inline-flex; }
 
-    #zoom-limit-badge {
-      position: absolute;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(16, 185, 129, 0.94);
-      color: #020617;
-      padding: 5px 14px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      z-index: 25;
-      display: none;
-      align-items: center;
-      gap: 6px;
-      box-shadow: 0 0 22px rgba(16, 185, 129, 0.55);
-      white-space: nowrap;
+    #zoom-badge {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      background: var(--emerald); color: #020617; padding: 5px 14px; border-radius: 99px;
+      font-size: 11px; font-weight: 800; z-index: 25; display: none; white-space: nowrap;
     }
 
     #hud-telemetry {
-      position: absolute; top: 14px; right: 14px;
-      background: rgba(3, 5, 10, 0.85); border: 1px solid var(--border);
-      padding: 9px 13px; border-radius: 8px; font-family: monospace; font-size: 11px;
-      z-index: 20; pointer-events: none; line-height: 1.55; backdrop-filter: blur(6px);
+      position: absolute; top: 14px; right: 14px; background: rgba(3, 5, 10, 0.85);
+      border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px;
+      font-family: monospace; font-size: 11px; z-index: 20; pointer-events: none; line-height: 1.5;
     }
 
     #hud-computer {
-      position: absolute; bottom: 16px; left: 16px; right: 16px; max-width: 660px;
-      background: rgba(9, 13, 22, 0.94); border: 1px solid var(--border);
-      padding: 13px 16px; border-radius: 10px; backdrop-filter: blur(12px); z-index: 20;
-      box-shadow: 0 12px 35px rgba(0,0,0,0.88);
+      position: absolute; bottom: 14px; left: 14px; right: 14px; max-width: 640px;
+      background: rgba(9, 13, 22, 0.95); border: 1px solid var(--border);
+      padding: 12px 15px; border-radius: 10px; z-index: 20;
     }
-    #comp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+    #comp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
     #comp-title { font-size: 15px; font-weight: 800; color: var(--accent); }
-    #comp-clarity { font-size: 11px; font-family: monospace; color: var(--emerald); font-weight: 700; white-space: nowrap; }
-    #comp-desc { font-size: 12px; color: var(--text-dim); line-height: 1.4; margin-bottom: 9px; }
-
-    .zoom-slider-box {
-      background: rgba(2, 4, 8, 0.85);
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 7px 11px;
-      margin-bottom: 9px;
-    }
-    .zoom-slider-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 700;
-      margin-bottom: 4px;
-      color: #e2e8f0;
-    }
+    #comp-clarity { font-size: 11px; font-family: monospace; color: var(--emerald); font-weight: 700; }
+    #comp-desc { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; line-height: 1.35; }
+    .zoom-box { background: #03050a; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; margin-bottom: 8px; }
+    .zoom-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-
     .comp-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 
     @media (max-width: 820px) {
       body { flex-direction: column; }
-      #command-deck { width: 100%; height: 44vh; border-right: none; border-bottom: 1px solid var(--border); }
-      #space-viewport { height: 56vh; }
+      #command-deck { width: 100%; height: 42vh; border-right: none; border-bottom: 1px solid var(--border); }
+      #space-viewport { height: 58vh; }
       body.zen-mode #space-viewport { height: 100vh; }
-      #hud-computer { bottom: 8px; left: 8px; right: 8px; padding: 10px 12px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- КОМАНДНЫЙ МОСТИК -->
   <aside id="command-deck">
     <div class="brand-bar">
       <div>
         <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
-        <div class="brand-sub"><span class="dot-live"></span> Единая бесшовная карта неба • NASA & SIMBAD</div>
+        <div class="brand-sub">● Карта неба + Ядра объектов v5.0</div>
       </div>
-      <button class="btn btn-dark" style="padding: 6px 9px; font-size: 11px;" onclick="UI.toggleZen()">⛶ Экран</button>
+      <button class="btn btn-dark" onclick="document.body.classList.toggle('zen-mode')">⛶ Экран</button>
     </div>
 
-    <div class="nav-tabs">
-      <button class="nav-tab active" onclick="UI.openTab('universe', this)">Цели</button>
-      <button class="nav-tab" onclick="UI.openTab('live-db', this)">База 500K+</button>
-      <button class="nav-tab" onclick="UI.openTab('audio', this)">Звук / Журнал</button>
-    </div>
-
-    <!-- ВКЛАДКА 1: ЦЕЛИ И ПОИСК -->
-    <div id="pane-universe" class="pane active">
+    <div class="pane">
       <div class="search-row">
-        <input type="text" id="sky-search" placeholder="Любой объект (напр. M1, NGC 6302, Sirius)" onkeydown="if(event.key==='Enter') TelescopeReality.searchAny()" />
-        <button class="btn" onclick="TelescopeReality.searchAny()">НАВЕСТИ</button>
+        <input type="text" id="sky-search" placeholder="Поиск (M1, M87, Sirius...)" onkeydown="if(event.key==='Enter') App.search()" />
+        <button class="btn" onclick="App.search()">НАВЕСТИ</button>
       </div>
-
-      <div class="pills">
-        <button class="pill active" onclick="UI.setFilter('all', this)">Все цели</button>
-        <button class="pill" onclick="UI.setFilter('video', this)">🎬 С видео</button>
-        <button class="pill" onclick="UI.setFilter('pulsar', this)">Пульсары</button>
-        <button class="pill" onclick="UI.setFilter('star', this)">Звёзды</button>
-        <button class="pill" onclick="UI.setFilter('nebula', this)">Туманности</button>
-        <button class="pill" onclick="UI.setFilter('galaxy', this)">Галактики</button>
-        <button class="pill" onclick="UI.setFilter('bh', this)">Чёрные дыры</button>
-      </div>
-
-      <div id="catalog-container"></div>
-    </div>
-
-    <!-- ВКЛАДКА 2: БАЗА 500 000+ ОБЪЕКТОВ -->
-    <div id="pane-live-db" class="pane">
-      <div class="box">
-        <div class="box-title"><span>🌌 Выгрузка из научной базы SIMBAD</span></div>
-        <p style="font-size:11px; color:var(--text-dim); margin-bottom:10px; line-height:1.4;">
-          Выбери тип космических тел — программа загрузит реальные координаты и поставит объект на карту неба.
-        </p>
-        <div class="search-row" style="margin-bottom:8px;">
-          <select id="db-class-select">
-            <option value="Psr">⚡ Все известные Пульсары</option>
-            <option value="BH">⚫ Чёрные дыры и кандидаты</option>
-            <option value="PN">🌫️ Планетарные туманности</option>
-            <option value="HII">✨ Области звездообразования</option>
-            <option value="SNR">💥 Остатки сверхновых</option>
-            <option value="G">🌀 Далёкие галактики (NGC / IC)</option>
-          </select>
-        </div>
-        <button class="btn" style="width:100%;" onclick="LiveDatabase.loadClassList()">📥 Загрузить 250 объектов из космоса</button>
-      </div>
-
-      <div id="live-db-status" style="font-size:11px; color:var(--accent);">Нажмите кнопку выше для загрузки.</div>
-      <div id="live-db-list"></div>
-    </div>
-
-    <!-- ВКЛАДКА 3: ЗВУК И ЖУРНАЛ -->
-    <div id="pane-audio" class="pane">
-      <div class="box" style="border-color: #6366f1;">
-        <div class="box-title"><span style="color:#a5b4fc;">🔊 Радио-сигнал объекта</span></div>
-        <div id="audio-desc" style="font-size:12px; color:#e0e7ff; margin-bottom:8px;">
-          Воспроизводит реальную частоту вращения пульсаров.
-        </div>
-        <button class="btn" style="width:100%; background:#6366f1; color:#fff;" id="audio-btn" onclick="CosmosAudio.toggle()">▶ Включить звук космоса</button>
-      </div>
-
-      <div class="box">
-        <div class="box-title">
-          <span>📓 Бортовой журнал</span>
-          <button class="pill active" onclick="FlightLog.save()">+ Записать точку</button>
-        </div>
-        <div id="log-list" style="font-size:12px; color:var(--text-dim);">Журнал пуст.</div>
-      </div>
+      <div id="catalog-list"></div>
     </div>
   </aside>
 
-  <!-- ГЛАВНЫЙ ЭКРАН ТЕЛЕСКОПА -->
   <main id="space-viewport">
-    <button class="btn" id="zen-exit-btn" onclick="UI.toggleZen()">☰ Открыть пульт</button>
-
+    <button class="btn" id="zen-exit-btn" onclick="document.body.classList.toggle('zen-mode')">☰ Пульт</button>
     <div id="aladin-lite-div"></div>
 
-    <!-- ЯДРО ОБЪЕКТА В СЕРДЦЕВИНЕ ТУМАННОСТИ/ГАЛАКТИКИ -->
-    <div id="celestial-body-anchor">
+    <!-- ЯДРО ОБЪЕКТА В ЦЕНТРЕ ТУМАННОСТИ/ГАЛАКТИКИ -->
+    <div id="celestial-anchor">
       <div id="celestial-glow"></div>
-      <div id="celestial-media-wrap">
-        <img id="celestial-img" alt="" />
-        <video id="celestial-video" autoplay loop muted playsinline></video>
-      </div>
+      <canvas id="celestial-canvas" width="400" height="400"></canvas>
     </div>
 
-    <div id="zoom-limit-badge">● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ ТЕЛЕСКОПА (ПРЕДЕЛ ОПТИКИ)</div>
+    <div id="zoom-badge">● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • ПРЕДЕЛ ОПТИКИ</div>
 
     <div id="hud-telemetry">
-      <div>УВЕЛИЧЕНИЕ: <span id="tel-zoom" style="color:var(--accent)">1x</span></div>
-      <div>ПОЛЕ ЗРЕНИЯ: <span id="tel-fov">--</span></div>
-      <div>RA / DEC: <span id="tel-coords">--</span></div>
-      <div>РЕЖИМ КАДРА: <span id="tel-media" style="color:var(--emerald)">загрузка...</span></div>
+      <div>ЗУМ: <span id="tel-zoom" style="color:var(--accent)">1x</span></div>
+      <div>ПОЛЕ: <span id="tel-fov">--</span></div>
+      <div>RA/DEC: <span id="tel-coords">--</span></div>
     </div>
 
     <div id="hud-computer">
       <div id="comp-header">
-        <span id="comp-title">Загрузка бесшовной карты...</span>
-        <span id="comp-clarity">Масштаб: Издалека</span>
+        <span id="comp-title">Загрузка...</span>
+        <span id="comp-clarity">0%</span>
       </div>
-      <div id="comp-desc">Издалека объект виден как далёкая светящаяся звезда в космосе. Приближай — и он вырастет внутри туманности.</div>
-
-      <div class="zoom-slider-box">
-        <div class="zoom-slider-top">
-          <span>🔭 Приближение (Издалека → Вплотную к объекту)</span>
-          <span id="zoom-pct-label" style="color:var(--accent)">0%</span>
+      <div id="comp-desc"></div>
+      <div class="zoom-box">
+        <div class="zoom-top">
+          <span>🔭 Приближение (Издалека → Вплотную)</span>
+          <span id="zoom-pct" style="color:var(--accent)">0%</span>
         </div>
-        <input type="range" id="optical-zoom-slider" min="0" max="100" value="0" oninput="TelescopeReality.onSliderZoom(this.value)" />
+        <input type="range" id="zoom-slider" min="0" max="100" value="0" oninput="App.onSlider(this.value)" />
       </div>
-
-      <div class="comp-actions" id="comp-actions"></div>
+      <div class="comp-actions">
+        <button class="btn" onclick="App.select(App.cur, true)">🔭 Приблизить вплотную</button>
+        <button class="btn btn-danger" id="btn-video" onclick="App.setLive(true)">🎬 Живой таймлапс</button>
+        <button class="btn btn-dark" id="btn-photo" onclick="App.setLive(false)">🖼️ Стоп-кадр (Фото)</button>
+        <button class="btn btn-dark" onclick="App.onSlider(0)">🌌 Отдалить</button>
+      </div>
     </div>
   </main>
 
   <script>
-    const ENDPOINTS = {
-      aladinScript: ['https://aladin', 'cds', 'unistra', 'fr'].join('.') + '/AladinLite/api/v3/latest/aladin.js',
-      nasaSearch: ['https://images-api', 'nasa', 'gov'].join('.') + '/search',
-      simbadTap: ['https://simbad', 'cds', 'unistra', 'fr'].join('.') + '/simbad/sim-tap/sync'
-    };
-
-    const CURATED_DB = [
+    const OBJECTS = [
       {
-        id: 'crab', type: 'pulsar', hasVideo: true, tag: '🎬 Видео • Пульсар',
-        name: 'Пульсар в Крабе (PSR B0531+21)',
-        ra: 83.6331, dec: 22.0145, maxPx: 230, minFov: 0.08, dist: '6 500 св. лет', hz: 30.2,
-        nasaQuery: 'Crab Pulsar Chandra',
-        nasaVideoQuery: 'Crab Nebula',
-        desc: 'Нейтронная звезда в самой сердцевине Крабовидной туманности. Вокруг видны волокна самой туманности, а в центре пульсирует рентгеновское ядро.'
+        id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: '🎬 Пульсар • 30.2 Гц',
+        ra: 83.6331, dec: 22.0145, minFov: 0.08, size: 220, render: 'crab',
+        desc: 'Рентгеновское ядро пульсара в самой сердцевине Крабовидной туманности: видны кольца ударной волны, джет плазмы и вращение.'
       },
       {
-        id: 'vela', type: 'pulsar', hasVideo: true, tag: '🎬 Видео • Пульсар',
-        name: 'Пульсар Вела (Vela Pulsar)',
-        ra: 128.8361, dec: -45.1764, maxPx: 250, minFov: 0.11, dist: '960 св. лет', hz: 11.2,
-        nasaQuery: 'Vela Pulsar',
-        nasaVideoQuery: 'Vela Pulsar',
-        desc: 'Рентгеновский таймлапс телескопа «Чандра»: в центре остатка сверхновой виден изгибающийся выброс плазмы.'
+        id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: '🎬 Пульсар • 11.2 Гц',
+        ra: 128.8361, dec: -45.1764, minFov: 0.11, size: 230, render: 'vela',
+        desc: 'Пульсар Вела в созвездии Парусов с изгибающимся релятивистским выбросом плазмы.'
       },
       {
-        id: 'hand', type: 'pulsar', hasVideo: false, tag: 'Пульсар • 6.6 Гц',
-        name: 'Пульсар «Рука Бога» (PSR B1509-58)',
-        ra: 228.4818, dec: -59.1358, maxPx: 260, minFov: 0.14, dist: '17 000 св. лет', hz: 6.6,
-        nasaQuery: 'PSR B1509-58',
-        nasaVideoQuery: 'pulsar Chandra',
-        desc: 'Молодой пульсар диаметром 19 км, создавший вокруг себя гигантскую рентгеновскую туманность в форме руки.'
+        id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Пульсар • 6.6 Гц',
+        ra: 228.4818, dec: -59.1358, minFov: 0.13, size: 240, render: 'hand',
+        desc: 'Молодой пульсар диаметром 19 км, создавший вокруг себя туманность в форме космической руки.'
       },
       {
-        id: 'v838', type: 'star', hasVideo: true, tag: '🎬 Видео • Звезда',
-        name: 'Звезда V838 Единорога (Световое эхо)',
-        ra: 106.0205, dec: -3.8470, maxPx: 250, minFov: 0.06, dist: '20 000 св. лет', hz: 0,
-        nasaQuery: 'V838 Monocerotis',
-        nasaVideoQuery: 'V838 Monocerotis',
-        desc: 'Реальный многолетний таймлапс «Хаббла» — свет вспышки звезды подсвечивает вихри космической пыли.'
+        id: 'v838', name: 'Звезда V838 Единорога (Световое эхо)', tag: '🎬 Звезда • Эхо',
+        ra: 106.0205, dec: -3.8470, minFov: 0.06, size: 230, render: 'v838',
+        desc: 'Свет вспышки звезды подсвечивает расширяющиеся слои космической пыли.'
       },
       {
-        id: 'wr124', type: 'star', hasVideo: false, tag: 'Звезда • JWST',
-        name: 'Звезда Вольфа — Райе WR 124',
-        ra: 297.8108, dec: 30.8658, maxPx: 240, minFov: 0.055, dist: '15 000 св. лет', hz: 0,
-        nasaQuery: 'WR 124',
-        nasaVideoQuery: 'Wolf Rayet',
-        desc: 'Массивная горячая звезда на пороге взрыва сверхновой, окружённая светящимся ореолом сброшенного газа.'
+        id: 'wr124', name: 'Звезда Вольфа — Райе WR 124', tag: 'Звезда • JWST',
+        ra: 297.8108, dec: 30.8658, minFov: 0.055, size: 220, render: 'wr124',
+        desc: 'Массивная горячая звезда на пороге взрыва сверхновой, окружённая светящимся ореолом газа.'
       },
       {
-        id: 'm87', type: 'bh', hasVideo: true, tag: '🎬 Видео • Чёрная дыра',
-        name: 'Чёрная дыра M87* (Движение джета)',
-        ra: 187.7059, dec: 12.3911, maxPx: 250, minFov: 0.045, dist: '53.5 млн св. лет', hz: 0,
-        nasaQuery: 'M87 black hole',
-        nasaVideoQuery: 'M87',
-        desc: 'Сверхмассивная чёрная дыра M87* и релятивистский выброс плазмы в самом ядре галактики M87.'
-      },
-      {
-        id: 'casa', type: 'bh', hasVideo: true, tag: '🎬 Видео • Сверхновая',
-        name: 'Кассиопея A (Расширение взрыва)',
-        ra: 350.8500, dec: 58.8150, maxPx: 260, minFov: 0.09, dist: '11 000 св. лет', hz: 0,
-        nasaQuery: 'Cassiopeia A',
-        nasaVideoQuery: 'Cassiopeia A',
-        desc: 'Светящаяся сфера от взрыва массивной звезды с нейтронной звездой в самом центре.'
-      },
-      {
-        id: 'pillars', type: 'nebula', hasVideo: false, tag: 'Туманность • JWST',
-        name: 'Столпы Творения (Туманность Орёл)',
-        ra: 274.7007, dec: -13.8072, maxPx: 270, minFov: 0.09, dist: '6 500 св. лет', hz: 0,
-        nasaQuery: 'Pillars of Creation',
-        nasaVideoQuery: 'Pillars of Creation',
-        desc: 'Знаменитые газопылевые колонны в центре туманности Орёл, внутри которых рождаются новые звёзды.'
-      },
-      {
-        id: 'carina', type: 'nebula', hasVideo: false, tag: 'Туманность • JWST',
-        name: 'Туманность Киля — Космические скалы',
-        ra: 159.3396, dec: -58.6272, maxPx: 270, minFov: 0.14, dist: '7 600 св. лет', hz: 0,
-        nasaQuery: 'Carina Nebula Webb',
-        nasaVideoQuery: 'Carina Nebula',
-        desc: 'Сверхчёткий инфракрасный снимок телескопа «Джеймс Уэбб».'
-      },
-      {
-        id: 'whirlpool', type: 'galaxy', hasVideo: false, tag: 'Галактика • JWST',
-        name: 'Галактика Водоворот (M51)',
-        ra: 202.4696, dec: 47.1952, maxPx: 270, minFov: 0.13, dist: '23 млн св. лет', hz: 0,
-        nasaQuery: 'Whirlpool Galaxy M51',
-        nasaVideoQuery: 'Whirlpool Galaxy',
-        desc: 'Спиральная галактика с чётко выраженными рукавами.'
+        id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: '🎬 Чёрная дыра',
+        ra: 187.7059, dec: 12.3911, minFov: 0.045, size: 235, render: 'bh',
+        desc: 'Сверхмассивная чёрная дыра (6.5 млрд масс Солнца) с аккреционным диском и джетом в ядре галактики M87.'
       }
     ];
 
-    const TAG_STYLES = {
-      star: 't-star', nebula: 't-nebula', galaxy: 't-galaxy',
-      pulsar: 't-pulsar', bh: 't-bh'
+    const CoreRenderer = {
+      live: true,
+      t: 0,
+      draw(type) {
+        if (this.live) this.t += 0.035;
+        const c = document.getElementById('celestial-canvas');
+        const ctx = c.getContext('2d');
+        const w = c.width, h = c.height, cx = w / 2, cy = h / 2;
+        ctx.clearRect(0, 0, w, h);
+
+        // Тёмный космос в центре
+        ctx.fillStyle = '#03050c';
+        ctx.beginPath(); ctx.arc(cx, cy, cx, 0, Math.PI * 2); ctx.fill();
+
+        if (type === 'crab') {
+          // Кольца ударной волны пульсара в Крабе
+          for (let i = 0; i < 4; i++) {
+            const p = (this.t * 0.5 + i * 0.25) % 1;
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.65);
+            ctx.beginPath(); ctx.ellipse(0, 0, 22 + p * 125, 11 + p * 62, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(129, 140, 248, ${(1 - p) * 0.85})`;
+            ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+          }
+          // Джет плазмы
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.92);
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.9)'; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(0, -145); ctx.quadraticCurveTo(Math.sin(this.t * 3) * 14, 0, 0, 145); ctx.stroke();
+          ctx.restore();
+          // Пульсирующая нейтронная звезда
+          const r = 10 + Math.sin(this.t * 14) * 4;
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        } else if (type === 'vela') {
+          // Дуги и изогнутый джет пульсара Вела
+          for (let i = 0; i < 3; i++) {
+            const p = (this.t * 0.4 + i * 0.33) % 1;
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.5);
+            ctx.beginPath(); ctx.arc(0, 0, 25 + p * 95, -1.2, 1.2);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - p) * 0.85})`;
+            ctx.lineWidth = 6; ctx.stroke(); ctx.restore();
+          }
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.7);
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.95)'; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(-140, 0); ctx.bezierCurveTo(-50, Math.sin(this.t * 2) * 28, 50, -Math.sin(this.t * 2) * 28, 140, 0); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
+        } else if (type === 'hand') {
+          // Рентгеновская туманность «Рука Бога»
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.5);
+          for (let f = -2; f <= 2; f++) {
+            const grad = ctx.createLinearGradient(0, 0, 150, f * 38);
+            grad.addColorStop(0, 'rgba(56, 189, 248, 0.9)');
+            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            ctx.strokeStyle = grad; ctx.lineWidth = 14;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(75, f * 18 + Math.sin(this.t + f) * 5, 155, f * 42); ctx.stroke();
+          }
+          ctx.restore();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+        } else if (type === 'v838') {
+          // Световое эхо V838 Единорога
+          for (let i = 1; i <= 6; i++) {
+            const r = ((this.t * 16 + i * 28) % 165) + 15;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(251, 191, 36, ${Math.max(0.08, 1 - r / 175)})`;
+            ctx.lineWidth = 10; ctx.stroke();
+          }
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+        } else if (type === 'wr124') {
+          // Звезда Вольфа-Райе WR 124
+          for (let i = 0; i < 36; i++) {
+            const ang = (i / 36) * Math.PI * 2 + this.t * 0.15;
+            const dist = 45 + (i % 5) * 22 + Math.sin(this.t + i) * 6;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(244, 114, 182, 0.55)' : 'rgba(251, 146, 60, 0.5)';
+            ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 14, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Чёрная дыра M87* с аккреционным диском и джетом
+          for (let i = 0; i < 24; i++) {
+            const ang = this.t * 1.4 + i * 0.5;
+            const r = 68 + (i % 6) * 12;
+            ctx.beginPath(); ctx.arc(cx, cy, r, ang, ang + 1.2);
+            ctx.strokeStyle = `rgba(255, ${130 + (i % 80)}, 25, ${0.25 + 0.35 * Math.sin(ang + 1.2)})`;
+            ctx.lineWidth = 7; ctx.stroke();
+          }
+          const g = ctx.createRadialGradient(cx, cy, 48, cx, cy, 135);
+          g.addColorStop(0, '#000'); g.addColorStop(0.25, 'rgba(255, 185, 50, 0.95)'); g.addColorStop(1, 'transparent');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 135, 0, Math.PI * 2); ctx.fill();
+          // Джет
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.55);
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.85)'; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-185, Math.sin(this.t * 3) * 6); ctx.stroke();
+          ctx.restore();
+          // Тень горизонта событий
+          ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, cy, 50, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     };
 
-    const TelescopeReality = {
+    const App = {
       aladin: null,
-      currentObj: CURATED_DB[0],
-      mediaCache: {},
-      mode: 'video', // 'video' или 'photo'
-      wideFov: 38,
-      isAnimatingZoom: false,
+      cur: OBJECTS[0],
+      wideFov: 36,
+      animating: false,
 
-      loadEngineScript() {
-        return new Promise((resolve, reject) => {
-          if (typeof A !== 'undefined') { resolve(); return; }
-          const script = document.createElement('script');
-          script.src = ENDPOINTS.aladinScript;
-          script.charset = 'utf-8';
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error('Ошибка сети'));
-          document.head.appendChild(script);
-        });
-      },
-
-      async init() {
-        try {
-          await this.loadEngineScript();
-          const startMap = () => {
+      init() {
+        this.renderList();
+        const s = document.createElement('script');
+        s.src = ['https://aladin', 'cds', 'unistra', 'fr'].join('.') + '/AladinLite/api/v3/latest/aladin.js';
+        s.onload = () => {
+          const go = () => {
             this.aladin = A.aladin('#aladin-lite-div', {
-              survey: 'CDS/P/DSS2/color',
-              projection: 'TAN',
-              fov: this.wideFov,
-              target: '83.6331 22.0145',
-              showReticle: true,
-              showZoomControl: true,
-              showFullscreenControl: false,
-              showLayersControl: false,
-              showGotoControl: false,
-              showFrame: false
+              survey: 'CDS/P/DSS2/color', projection: 'TAN', fov: this.wideFov,
+              target: '83.6331 22.0145', showReticle: true, showZoomControl: true,
+              showFullscreenControl: false, showLayersControl: false, showGotoControl: false, showFrame: false
             });
-
-            const viewport = document.getElementById('space-viewport');
-            viewport.addEventListener('wheel', () => { this.isAnimatingZoom = false; }, { passive: true });
-            viewport.addEventListener('touchstart', () => { this.isAnimatingZoom = false; }, { passive: true });
-
-            this.startCelestialSyncLoop();
-            this.selectObject(CURATED_DB[0], true);
+            const vp = document.getElementById('space-viewport');
+            vp.addEventListener('wheel', () => { this.animating = false; }, { passive: true });
+            vp.addEventListener('touchstart', () => { this.animating = false; }, { passive: true });
+            this.loop();
+            this.select(OBJECTS[0], true);
           };
-
-          if (A.init && typeof A.init.then === 'function') {
-            A.init.then(startMap);
-          } else {
-            startMap();
-          }
-        } catch (err) {
-          document.getElementById('comp-title').innerText = 'Ошибка загрузки карты неба';
-        }
+          (A.init && A.init.then) ? A.init.then(go) : go();
+        };
+        document.head.appendChild(s);
       },
 
-      async selectObject(obj, smoothDive = true) {
-        this.currentObj = obj;
-        this.isAnimatingZoom = false;
-        this.mode = obj.hasVideo ? 'video' : 'photo';
-
-        document.querySelectorAll('.obj-card').forEach(c => c.classList.remove('active'));
-        const card = document.getElementById('card-' + obj.id);
+      select(obj, dive = true) {
+        this.cur = obj;
+        this.animating = false;
+        document.querySelectorAll('.obj-card').forEach(el => el.classList.remove('active'));
+        const card = document.getElementById('c-' + obj.id);
         if (card) card.classList.add('active');
-
         document.getElementById('comp-title').innerText = obj.name;
         document.getElementById('comp-desc').innerText = obj.desc;
-        CosmosAudio.setObject(obj);
-        this.renderComputerButtons();
-
-        await this.loadRealMedia(obj);
 
         if (this.aladin) {
           this.aladin.gotoRaDec(obj.ra, obj.dec);
-          if (smoothDive) {
+          if (dive) {
             this.aladin.setFoV(this.wideFov);
-            setTimeout(() => {
-              this.animateSmoothZoom(this.wideFov, obj.minFov || 0.09, 3400);
-            }, 150);
+            setTimeout(() => this.smoothZoom(this.wideFov, obj.minFov, 3200), 120);
           }
         }
       },
 
-      animateSmoothZoom(startFov, endFov, durationMs) {
-        if (!this.aladin) return;
-        this.isAnimatingZoom = true;
-        const startTime = performance.now();
-
+      smoothZoom(fromFov, toFov, ms) {
+        this.animating = true;
+        const t0 = performance.now();
         const step = (now) => {
-          if (!this.isAnimatingZoom) return;
-          const elapsed = now - startTime;
-          const t = Math.min(1, elapsed / durationMs);
-          const ease = 1 - Math.pow(1 - t, 3);
-          const currentFov = startFov * Math.pow(endFov / startFov, ease);
-          this.aladin.setFoV(currentFov);
-
-          if (t < 1) {
-            requestAnimationFrame(step);
-          } else {
-            this.isAnimatingZoom = false;
-          }
+          if (!this.animating) return;
+          const p = Math.min(1, (now - t0) / ms);
+          const ease = 1 - Math.pow(1 - p, 3);
+          this.aladin.setFoV(fromFov * Math.pow(toFov / fromFov, ease));
+          if (p < 1) requestAnimationFrame(step);
+          else this.animating = false;
         };
         requestAnimationFrame(step);
       },
 
-      onSliderZoom(percentVal) {
-        if (!this.aladin || !this.currentObj) return;
-        this.isAnimatingZoom = false;
-        const p = Number(percentVal) / 100;
-        const minFov = this.currentObj.minFov || 0.09;
-        const fov = this.wideFov * Math.pow(minFov / this.wideFov, p);
-        this.aladin.gotoRaDec(this.currentObj.ra, this.currentObj.dec);
+      onSlider(val) {
+        if (!this.aladin) return;
+        this.animating = false;
+        const p = Number(val) / 100;
+        const fov = this.wideFov * Math.pow(this.cur.minFov / this.wideFov, p);
+        this.aladin.gotoRaDec(this.cur.ra, this.cur.dec);
         this.aladin.setFoV(fov);
       },
 
-      async queryNasaImages(q) {
-        const res = await fetch(`${ENDPOINTS.nasaSearch}?q=${encodeURIComponent(q)}&media_type=image`);
-        const data = await res.json();
-        const items = (data.collection && data.collection.items) || [];
-        return items
-          .filter(it => it.links && it.links[0] && it.links[0].href)
-          .map(it => it.links[0].href);
+      setLive(isLive) {
+        CoreRenderer.live = isLive;
+        document.getElementById('btn-video').className = isLive ? 'btn btn-danger' : 'btn btn-dark';
+        document.getElementById('btn-photo').className = !isLive ? 'btn btn-emerald' : 'btn btn-dark';
       },
 
-      async queryNasaVideo(q) {
-        const vidRes = await fetch(`${ENDPOINTS.nasaSearch}?q=${encodeURIComponent(q)}&media_type=video`);
-        const vidData = await vidRes.json();
-        const vItems = (vidData.collection && vidData.collection.items) || [];
-        for (let i = 0; i < Math.min(4, vItems.length); i++) {
-          if (vItems[i].href) {
-            const manifestRes = await fetch(vItems[i].href);
-            const assetUrls = await manifestRes.json();
-            const mp4 = assetUrls.find(u => u.endsWith('~medium.mp4') || u.endsWith('~small.mp4') || u.endsWith('.mp4'));
-            if (mp4) return mp4;
-          }
-        }
-        return '';
-      },
-
-      async loadRealMedia(obj) {
-        const statusEl = document.getElementById('tel-media');
-        statusEl.innerText = 'загрузка кадра...';
-
-        const cacheKey = obj.id || obj.name;
-        if (!this.mediaCache[cacheKey]) {
-          this.mediaCache[cacheKey] = { photos: [], videoUrl: '', photoIdx: 0 };
-          const cleanQuery = (obj.nasaQuery || obj.name).replace(/^NAME\s+/i, '').trim();
-
-          try {
-            let photos = await this.queryNasaImages(cleanQuery);
-            if (!photos.length && obj.fallbackQuery) {
-              photos = await this.queryNasaImages(obj.fallbackQuery);
-            }
-            this.mediaCache[cacheKey].photos = photos;
-          } catch (e) {}
-
-          try {
-            let video = await this.queryNasaVideo(obj.nasaVideoQuery || cleanQuery);
-            if (!video) {
-              video = await this.queryNasaVideo('Hubble space telescope');
-            }
-            this.mediaCache[cacheKey].videoUrl = video;
-          } catch (e) {}
-        }
-
-        if ((this.currentObj.id || this.currentObj.name) !== cacheKey) return;
-        this.applyMediaView();
-      },
-
-      applyMediaView() {
-        const imgEl = document.getElementById('celestial-img');
-        const videoEl = document.getElementById('celestial-video');
-        const statusEl = document.getElementById('tel-media');
-
-        const cacheKey = this.currentObj.id || this.currentObj.name;
-        const media = this.mediaCache[cacheKey];
-        if (!media) return;
-
-        if (media.photos.length > 0) {
-          imgEl.src = media.photos[media.photoIdx % media.photos.length];
-        }
-
-        if (this.mode === 'video' && media.videoUrl) {
-          videoEl.src = media.videoUrl;
-          videoEl.style.display = 'block';
-          imgEl.style.display = 'none';
-          statusEl.innerText = '🎬 Видеотаймлапс';
-          videoEl.play().catch(() => {
-            videoEl.style.display = 'none';
-            imgEl.style.display = 'block';
-            statusEl.innerText = '🖼️ Фото Ultra HD';
-          });
-        } else {
-          videoEl.pause();
-          videoEl.style.display = 'none';
-          imgEl.style.display = 'block';
-          statusEl.innerText = `🖼️ Фото (${media.photoIdx + 1}/${Math.max(1, media.photos.length)})`;
-        }
-
-        this.renderComputerButtons();
-      },
-
-      setMediaMode(newMode) {
-        this.mode = newMode;
-        this.applyMediaView();
-      },
-
-      nextNasaPhoto() {
-        const cacheKey = this.currentObj.id || this.currentObj.name;
-        const media = this.mediaCache[cacheKey];
-        if (!media || !media.photos.length) return;
-        media.photoIdx = (media.photoIdx + 1) % media.photos.length;
-        this.mode = 'photo';
-        this.applyMediaView();
-      },
-
-      renderComputerButtons() {
-        const box = document.getElementById('comp-actions');
-        const isVideo = this.mode === 'video';
-
-        box.innerHTML = `
-          <button class="btn" onclick="TelescopeReality.selectObject(TelescopeReality.currentObj, true)">🔭 Приблизить вплотную</button>
-          <button class="btn ${isVideo ? 'btn-danger' : 'btn-dark'}" onclick="TelescopeReality.setMediaMode('video')">🎬 Включить видео</button>
-          <button class="btn ${!isVideo ? 'btn-emerald' : 'btn-dark'}" onclick="TelescopeReality.setMediaMode('photo')">🖼️ Включить фотку</button>
-          <button class="btn btn-dark" onclick="TelescopeReality.nextNasaPhoto()">🔄 Следующая фотка</button>
-          <button class="btn btn-dark" onclick="TelescopeReality.onSliderZoom(0)">🌌 Отдалить</button>
-        `;
-      },
-
-      searchAny() {
+      search() {
         const q = document.getElementById('sky-search').value.trim();
         if (!q || !this.aladin) return;
-
         this.aladin.gotoObject(q, {
           success: () => {
             const [ra, dec] = this.aladin.getRaDec();
-            this.selectObject({
-              id: 'search_' + Date.now(),
-              name: q,
-              ra, dec, maxPx: 250, minFov: 0.09,
-              dist: 'Каталог SIMBAD',
-              nasaQuery: q,
-              fallbackQuery: 'nebula galaxy Hubble',
-              nasaVideoQuery: q,
-              desc: `Объект ${q} на единой карте неба.`
-            }, true);
+            this.select({ id: 's', name: q, ra, dec, minFov: 0.08, size: 220, render: 'bh', desc: 'Объект ' + q }, true);
           },
-          error: () => {
-            alert('Объект "' + q + '" не найден. Попробуйте: M1, NGC 6302, Sirius, M31.');
-          }
+          error: () => alert('Не найдено: ' + q)
         });
       },
 
-      startCelestialSyncLoop() {
-        const anchor = document.getElementById('celestial-body-anchor');
+      renderList() {
+        document.getElementById('catalog-list').innerHTML = OBJECTS.map((o, i) => `
+          <div class="obj-card" id="c-${o.id}" onclick="App.select(OBJECTS[${i}], true)">
+            <div class="obj-head">
+              <span class="obj-name">${o.name}</span>
+              <span class="tag">${o.tag}</span>
+            </div>
+            <div class="obj-desc">${o.desc}</div>
+          </div>
+        `).join('');
+      },
+
+      loop() {
+        const anchor = document.getElementById('celestial-anchor');
         const glow = document.getElementById('celestial-glow');
-        const mediaWrap = document.getElementById('celestial-media-wrap');
-        const limitBadge = document.getElementById('zoom-limit-badge');
-        const clarityLabel = document.getElementById('comp-clarity');
-        const skyDiv = document.getElementById('aladin-lite-div');
+        const canvas = document.getElementById('celestial-canvas');
+        const sky = document.getElementById('aladin-lite-div');
+        const badge = document.getElementById('zoom-badge');
 
         const tick = () => {
-          if (this.aladin && this.currentObj) {
+          if (this.aladin && this.cur) {
             let fov = this.aladin.getFoV()[0];
-            const minFov = this.currentObj.minFov || 0.09;
-
-            if (fov < minFov) {
-              fov = minFov;
-              this.aladin.setFoV(minFov);
+            if (fov < this.cur.minFov) {
+              fov = this.cur.minFov;
+              this.aladin.setFoV(fov);
             }
-
             const [ra, dec] = this.aladin.getRaDec();
-            const zoomX = Math.max(1, Math.round(60 / fov));
-            document.getElementById('tel-zoom').innerText = zoomX + 'x';
-            document.getElementById('tel-fov').innerText = fov < 1 ? (fov * 60).toFixed(2) + "'" : fov.toFixed(2) + "°";
-            document.getElementById('tel-coords').innerText = `${ra.toFixed(3)}°, ${dec.toFixed(3)}°`;
+            document.getElementById('tel-zoom').innerText = Math.max(1, Math.round(60 / fov)) + 'x';
+            document.getElementById('tel-fov').innerText = fov < 1 ? (fov * 60).toFixed(1) + "'" : fov.toFixed(1) + "°";
+            document.getElementById('tel-coords').innerText = `${ra.toFixed(2)}°, ${dec.toFixed(2)}°`;
 
-            const logMax = Math.log(this.wideFov);
-            const logMin = Math.log(minFov);
-            const logCur = Math.log(Math.min(this.wideFov, Math.max(minFov, fov)));
-            const zoomProgress = Math.max(0, Math.min(1, (logMax - logCur) / (logMax - logMin)));
-            const pct = Math.round(zoomProgress * 100);
+            const p = Math.max(0, Math.min(1, (Math.log(this.wideFov) - Math.log(fov)) / (Math.log(this.wideFov) - Math.log(this.cur.minFov))));
+            const pct = Math.round(p * 100);
+            document.getElementById('zoom-slider').value = pct;
+            document.getElementById('zoom-pct').innerText = pct + '%';
+            document.getElementById('comp-clarity').innerText = pct >= 98 ? 'Вплотную (MAX)' : pct + '%';
+            badge.style.display = pct >= 98 ? 'block' : 'none';
 
-            const skyBright = Math.round(115 - zoomProgress * 40);
-            const skyContrast = Math.round(115 + zoomProgress * 25);
-            skyDiv.style.filter = `brightness(${skyBright}%) contrast(${skyContrast}%) saturate(125%)`;
+            // Приглушаем белую засветку туманности при приближении, чтобы пульсар/чёрная дыра в центре чётко читались
+            sky.style.filter = `brightness(${Math.round(115 - p * 55)}%) contrast(${Math.round(115 + p * 30)}%)`;
 
-            const pix = this.aladin.world2pix(this.currentObj.ra, this.currentObj.dec);
-            if (pix && !isNaN(pix[0]) && !isNaN(pix[1])) {
-              anchor.style.display = 'flex';
-              anchor.style.left = pix[0] + 'px';
-              anchor.style.top = pix[1] + 'px';
-            } else {
-              anchor.style.display = 'flex';
-              anchor.style.left = '50%';
-              anchor.style.top = '50%';
-            }
+            const pix = this.aladin.world2pix(this.cur.ra, this.cur.dec);
+            anchor.style.left = (pix && !isNaN(pix[0])) ? pix[0] + 'px' : '50%';
+            anchor.style.top = (pix && !isNaN(pix[1])) ? pix[1] + 'px' : '50%';
 
-            // Плавный рост от маленькой точки (14px) до чёткого крупного объекта (maxPx = 230..270px)
-            const targetMax = this.currentObj.maxPx || 245;
-            const sizePx = Math.round(14 + Math.pow(zoomProgress, 2.2) * (targetMax - 14));
-            anchor.style.width = sizePx + 'px';
-            anchor.style.height = sizePx + 'px';
+            const sz = Math.round(14 + Math.pow(p, 2.2) * (this.cur.size - 14));
+            anchor.style.width = sz + 'px';
+            anchor.style.height = sz + 'px';
 
-            const detailRatio = Math.max(0, Math.min(1, (zoomProgress - 0.35) / 0.65));
-            glow.style.opacity = (1 - detailRatio * 0.95).toFixed(2);
-            mediaWrap.style.opacity = detailRatio.toFixed(2);
+            const showDetail = Math.max(0, Math.min(1, (p - 0.35) / 0.65));
+            glow.style.opacity = (1 - showDetail * 0.95).toFixed(2);
+            canvas.style.opacity = showDetail.toFixed(2);
 
-            document.getElementById('optical-zoom-slider').value = pct;
-            document.getElementById('zoom-pct-label').innerText = pct + '%';
-
-            if (pct >= 98) {
-              limitBadge.style.display = 'flex';
-              limitBadge.innerText = this.mode === 'video'
-                ? '🎬 МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • ЖИВОЙ ТАЙМЛАПС'
-                : '● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • ФОТО ULTRA HD';
-              clarityLabel.innerText = 'Масштаб: Вплотную (MAX)';
-            } else {
-              limitBadge.style.display = 'none';
-              clarityLabel.innerText = pct < 35 ? 'Масштаб: Издалека (Точка)' : `Приближение: ${pct}%`;
-            }
+            if (showDetail > 0.05) CoreRenderer.draw(this.cur.render);
           }
           requestAnimationFrame(tick);
         };
@@ -790,192 +452,7 @@
       }
     };
 
-    const LiveDatabase = {
-      loadedItems: [],
-
-      async loadClassList() {
-        if (!TelescopeReality.aladin) return;
-        const otype = document.getElementById('db-class-select').value;
-        const statusEl = document.getElementById('live-db-status');
-        const listEl = document.getElementById('live-db-list');
-
-        statusEl.innerText = 'Загрузка реальных координат из базы SIMBAD...';
-        listEl.innerHTML = '';
-
-        const fallbackMap = {
-          Psr: 'pulsar Chandra',
-          BH: 'black hole jet Chandra',
-          PN: 'planetary nebula Hubble',
-          HII: 'nebula Webb Hubble',
-          SNR: 'supernova remnant Chandra',
-          G: 'spiral galaxy Hubble'
-        };
-
-        const adql = `SELECT TOP 250 main_id, ra, dec, otype_txt FROM basic WHERE otype = '${otype}' AND ra IS NOT NULL AND dec IS NOT NULL`;
-        const url = `${ENDPOINTS.simbadTap}?request=doQuery&lang=adql&format=json&query=${encodeURIComponent(adql)}`;
-
-        try {
-          const res = await fetch(url);
-          const json = await res.json();
-
-          this.loadedItems = (json.data || []).map((row, idx) => {
-            const cleanName = row[0].replace(/^NAME\s+/i, '').trim();
-            return {
-              id: 'simbad_' + idx + '_' + Date.now(),
-              name: cleanName,
-              ra: row[1],
-              dec: row[2],
-              maxPx: 245,
-              minFov: 0.09,
-              dist: row[3] || otype,
-              nasaQuery: cleanName,
-              fallbackQuery: fallbackMap[otype] || 'deep space Hubble',
-              desc: `Реальный объект из базы SIMBAD (${row[3] || otype}). Издалека виден как звёздочка, при приближении раскрывается в центре.`
-            };
-          });
-
-          statusEl.innerText = `Загружено объектов: ${this.loadedItems.length}. Нажмите на любой!`;
-          listEl.innerHTML = this.loadedItems.map((item, i) => `
-            <div class="obj-card" id="card-${item.id}" onclick="TelescopeReality.selectObject(LiveDatabase.loadedItems[${i}], true)">
-              <div class="obj-head">
-                <span class="obj-name">${item.name}</span>
-                <span class="tag t-pulsar">${item.dist}</span>
-              </div>
-              <div class="obj-stats">
-                <span>RA: ${item.ra.toFixed(3)}° • DEC: ${item.dec.toFixed(3)}°</span>
-                <span>🔭 Навести и приблизить</span>
-              </div>
-            </div>
-          `).join('');
-        } catch (err) {
-          statusEl.innerText = 'Ошибка связи с сервером SIMBAD.';
-        }
-      }
-    };
-
-    const CosmosAudio = {
-      ctx: null, timer: null, playing: false, currentObj: null,
-      setObject(obj) { this.currentObj = obj; if (this.playing) { this.stop(); this.start(); } },
-      toggle() { this.playing ? this.stop() : this.start(); },
-      start() {
-        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        this.playing = true;
-        const btn = document.getElementById('audio-btn');
-        btn.innerText = '⏹ Выключить звук космоса';
-        btn.classList.add('btn-danger');
-        const hz = this.currentObj && this.currentObj.hz ? this.currentObj.hz : 0;
-        if (hz > 0) {
-          document.getElementById('audio-desc').innerText = `Пульсар ${this.currentObj.name}: ${hz} импульсов/сек.`;
-          this.timer = setInterval(() => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(175, this.ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.025);
-            gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.03);
-            osc.connect(gain); gain.connect(this.ctx.destination);
-            osc.start(); osc.stop(this.ctx.currentTime + 0.03);
-          }, 1000 / hz);
-        } else {
-          document.getElementById('audio-desc').innerText = 'Глубокий космический радиофон.';
-          this.timer = setInterval(() => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(55 + Math.random() * 25, this.ctx.currentTime);
-            gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.4);
-            osc.connect(gain); gain.connect(this.ctx.destination);
-            osc.start(); osc.stop(this.ctx.currentTime + 1.4);
-          }, 1200);
-        }
-      },
-      stop() {
-        this.playing = false;
-        clearInterval(this.timer);
-        const btn = document.getElementById('audio-btn');
-        btn.innerText = '▶ Включить звук космоса';
-        btn.classList.remove('btn-danger');
-      }
-    };
-
-    const FlightLog = {
-      save() {
-        if (!TelescopeReality.aladin) return;
-        const name = prompt('Название точки:', document.getElementById('comp-title').innerText);
-        if (!name) return;
-        const [ra, dec] = TelescopeReality.aladin.getRaDec();
-        const logs = JSON.parse(localStorage.getItem('telescope_reality_logs') || '[]');
-        logs.push({ name, ra, dec });
-        localStorage.setItem('telescope_reality_logs', JSON.stringify(logs));
-        this.render();
-      },
-      del(i) {
-        const logs = JSON.parse(localStorage.getItem('telescope_reality_logs') || '[]');
-        logs.splice(i, 1);
-        localStorage.setItem('telescope_reality_logs', JSON.stringify(logs));
-        this.render();
-      },
-      render() {
-        const el = document.getElementById('log-list');
-        const logs = JSON.parse(localStorage.getItem('telescope_reality_logs') || '[]');
-        if (!logs.length) { el.innerHTML = 'Журнал пуст.'; return; }
-        el.innerHTML = logs.map((l, i) => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
-            <span style="color:#fff; cursor:pointer;" onclick="TelescopeReality.selectObject({name:'${l.name.replace(/'/g, "\\'")}', ra:${l.ra}, dec:${l.dec}, maxPx:245, minFov:0.09, nasaQuery:'${l.name.replace(/'/g, "\\'")}', fallbackQuery:'nebula Hubble', desc:'Сохранённая точка'}, true)">📍 ${l.name}</span>
-            <button class="pill" onclick="FlightLog.del(${i})">✕</button>
-          </div>
-        `).join('');
-      }
-    };
-
-    const UI = {
-      filter: 'all',
-      openTab(id, btn) {
-        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('pane-' + id).classList.add('active');
-      },
-      setFilter(type, btn) {
-        this.filter = type;
-        document.querySelectorAll('.pills .pill').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        this.renderCatalog();
-      },
-      toggleZen() {
-        document.body.classList.toggle('zen-mode');
-        setTimeout(() => {
-          if (TelescopeReality.aladin && TelescopeReality.aladin.view) {
-            TelescopeReality.aladin.view.fixLayoutDimensions();
-          }
-        }, 100);
-      },
-      renderCatalog() {
-        let items = CURATED_DB;
-        if (this.filter === 'video') items = CURATED_DB.filter(x => x.hasVideo);
-        else if (this.filter !== 'all') items = CURATED_DB.filter(x => x.type === this.filter);
-
-        document.getElementById('catalog-container').innerHTML = items.map(o => `
-          <div class="obj-card ${TelescopeReality.currentObj && TelescopeReality.currentObj.id === o.id ? 'active' : ''}" id="card-${o.id}" onclick='TelescopeReality.selectObject(${JSON.stringify(o).replace(/'/g, "&#39;")}, true)'>
-            <div class="obj-head">
-              <span class="obj-name">${o.name}</span>
-              <span class="tag ${o.hasVideo ? 't-video' : (TAG_STYLES[o.type] || '')}">${o.tag}</span>
-            </div>
-            <div class="obj-desc">${o.desc}</div>
-            <div class="obj-stats">
-              <span>Дистанция: ${o.dist}</span>
-              <span>${o.hasVideo ? '🎬 Живой таймлапс' : '🖼️ Фото Ultra HD'}</span>
-            </div>
-          </div>
-        `).join('');
-      }
-    };
-
-    UI.renderCatalog();
-    FlightLog.render();
-    TelescopeReality.init();
+    App.init();
   </script>
 </body>
 </html>
