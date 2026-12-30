@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТЕЛЕСКОП РЕАЛИТИ v8.0 — Бесшовное слияние</title>
+  <title>ТЕЛЕСКОП РЕАЛИТИ v10.0 — 3D-полёт в туманностях</title>
   <style>
     :root {
       --bg-void: #020306;
@@ -65,10 +65,9 @@
     .obj-desc { font-size: 11px; color: var(--text-dim); line-height: 1.35; }
 
     #space-viewport { flex: 1; position: relative; height: 100%; background: #000; overflow: hidden; }
-    #aladin-lite-div { width: 100%; height: 100%; transition: filter 0.25s; }
+    #aladin-lite-div { width: 100%; height: 100%; transition: filter 0.25s, opacity 0.25s; }
     .aladin-box, .aladin-location, .aladin-fov, .aladin-goto-box { display: none !important; }
 
-    /* БЕСШОВНОЕ СЛИЯНИЕ ОБЪЕКТА С ТУМАННОСТЬЮ (БЕЗ КРУГЛЫХ РАМОК И ЧЁРНЫХ КРАЁВ) */
     #celestial-anchor {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       pointer-events: none; z-index: 20; display: flex; align-items: center; justify-content: center;
@@ -81,8 +80,8 @@
     #media-frame {
       width: 100%; height: 100%; position: relative;
       mix-blend-mode: screen;
-      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 72%);
-      mask-image: radial-gradient(circle, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 72%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 78%);
+      mask-image: radial-gradient(circle, rgba(0,0,0,1) 42%, rgba(0,0,0,0) 78%);
     }
     #real-photo, #real-video {
       width: 100%; height: 100%; object-fit: cover; display: block;
@@ -119,6 +118,29 @@
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
     .comp-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 
+    /* 3D flight HUD */
+    #flight-hud {
+      position: absolute; top: 14px; left: 14px; z-index: 40; display: none;
+      background: rgba(2, 6, 16, 0.85); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px; padding: 12px 16px; font-family: monospace; font-size: 12px;
+      color: #cbd5e1; backdrop-filter: blur(6px); min-width: 220px;
+    }
+    #flight-hud .fh-title { font-size: 14px; font-weight: 800; color: #38bdf8; margin-bottom: 8px; }
+    #flight-hud .fh-keys { font-size: 11px; color: #94a3b8; line-height: 1.7; margin-bottom: 10px; }
+    #flight-hud .fh-stat { display: flex; justify-content: space-between; margin: 3px 0; }
+    #flight-hud .fh-stat span:last-child { color: #10b981; font-weight: 700; }
+    #flight-hud .fh-exit {
+      margin-top: 10px; width: 100%; background: #1e293b; color: #f1f5f9;
+      border: 1px solid #334155; border-radius: 6px; padding: 7px 10px;
+      font-weight: 700; font-size: 11px; cursor: pointer;
+    }
+    #flight-hud .fh-exit:hover { background: #f43f5e; border-color: #f43f5e; }
+
+    #nebula-3d-canvas {
+      position: absolute; inset: 0; z-index: 25; display: none;
+      width: 100%; height: 100%;
+    }
+
     @media (max-width: 820px) {
       body { flex-direction: column; }
       #command-deck { width: 100%; height: 44vh; border-right: none; border-bottom: 1px solid var(--border); }
@@ -133,7 +155,7 @@
     <div class="brand-bar">
       <div>
         <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
-        <div class="brand-sub">● Бесшовное слияние с небом v8.0</div>
+        <div class="brand-sub">● 3D-полёт в туманностях v10.0</div>
       </div>
       <button class="btn btn-dark" onclick="document.body.classList.toggle('zen-mode')">⛶ Экран</button>
     </div>
@@ -159,7 +181,6 @@
     <button class="btn" id="zen-exit-btn" onclick="document.body.classList.toggle('zen-mode')">☰ Пульт</button>
     <div id="aladin-lite-div"></div>
 
-    <!-- ОБЪЕКТ ВНУТРИ ТУМАННОСТИ БЕЗ РАМОК И ГРАНИЦ -->
     <div id="celestial-anchor">
       <div id="celestial-glow"></div>
       <div id="media-frame">
@@ -191,12 +212,30 @@
         <input type="range" id="zoom-slider" min="0" max="100" value="0" oninput="App.onSlider(this.value)" />
       </div>
       <div class="comp-actions">
-        <button class="btn" onclick="App.select(App.cur, true)">🔭 Приблизить вплотную</button>
+        <button class="btn" onclick="App.dive()">🔭 Приблизить вплотную</button>
         <button class="btn btn-danger" id="btn-vid" onclick="App.setMode('video')">🎬 Реальное видео</button>
         <button class="btn btn-emerald" id="btn-img" onclick="App.setMode('photo')">🖼️ Реальное фото</button>
         <button class="btn btn-dark" onclick="App.nextMedia()">🔄 Следующий кадр</button>
-        <button class="btn btn-dark" onclick="App.onSlider(0)">🌌 Отдалить</button>
+        <button class="btn btn-dark" onclick="App.widen()">🌌 Отдалить</button>
+        <button class="btn btn-emerald" id="btn-3d" style="display:none;" onclick="App.enter3D()">🚀 Влететь в туманность (3D)</button>
       </div>
+    </div>
+
+    <canvas id="nebula-3d-canvas"></canvas>
+
+    <div id="flight-hud">
+      <div class="fh-title" id="fh-title">Туманность</div>
+      <div class="fh-keys">
+        W / S — вперёд / назад<br>
+        A / D — влево / вправо<br>
+        E / Q — вверх / вниз<br>
+        Мышь — обзор (тяни)<br>
+        Shift — ускорение
+      </div>
+      <div class="fh-stat"><span>Скорость</span><span id="fh-speed">40</span></div>
+      <div class="fh-stat"><span>Дистанция</span><span id="fh-dist">0</span></div>
+      <div class="fh-stat"><span>Частиц</span><span id="fh-count">0</span></div>
+      <button class="fh-exit" onclick="NebulaFlight.exit()">← Выйти из туманности</button>
     </div>
   </main>
 
@@ -206,87 +245,477 @@
       commons: ['https://commons', 'wikimedia', 'org'].join('.') + '/w/api.php'
     };
 
+    const SURVEY_MIN_FOV = {
+      'CDS/P/DSS2/color': 0.25,
+      'CDS/P/HST/color': 0.03,
+      'CDS/P/JWST/F200W': 0.01,
+      'CDS/P/Chandra/color': 0.03
+    };
+
+    // ============================================================
+    // КАТАЛОГ: 2 чёрные дыры, 3 пульсара, туманности (3D), 2 белых карлика
+    // ============================================================
     const OBJECTS = [
+      // ---------- ЧЁРНЫЕ ДЫРЫ ----------
+      {
+        id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Первый снимок',
+        ra: 187.7059, dec: 12.3911, minFov: 0.045, angDeg: 0.026,
+        photoQuery: 'Black hole Messier 87 Event Horizon Telescope',
+        videoQuery: 'Messier 87 black hole',
+        desc: 'Тень сверхмассивной чёрной дыры M87* и релятивистский джет в ядре гигантской галактики M87.'
+      },
+      {
+        id: 'sga', name: 'Чёрная дыра Стрелец A* (Центр Галактики)', tag: 'EHT • Второй снимок',
+        ra: 266.4168, dec: -29.0078, minFov: 0.08, angDeg: 0.045,
+        photoQuery: 'Sagittarius A* Event Horizon Telescope',
+        videoQuery: 'Sagittarius A*',
+        desc: 'Реальный снимок сверхмассивной чёрной дыры в центре нашего Млечного Пути.'
+      },
+
+      // ---------- ПУЛЬСАРЫ ----------
       {
         id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: 'Чандра • Внутри туманности',
         ra: 83.6331, dec: 22.0145, minFov: 0.08, angDeg: 0.048,
         photoQuery: 'Crab Pulsar Chandra',
-        videoQuery: 'Crab Pulsar Chandra',
-        desc: 'Пульсар плавно сливается с сердцевиной Крабовидной туманности без рамок: вокруг видны газовые волокна, внутри — рентгеновский диск и джет.'
+        videoQuery: 'Crab Pulsar',
+        desc: 'Пульсар в сердце Крабовидной туманности — кольца и джеты высокоэнергетических частиц.'
       },
       {
-        id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: 'Чандра • Видео/Фото',
+        id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: 'Чандра • Рентген',
         ra: 128.8361, dec: -45.1764, minFov: 0.11, angDeg: 0.065,
         photoQuery: 'Vela Pulsar Chandra',
         videoQuery: 'Vela Pulsar',
-        desc: 'Рентгеновский выброс плазмы пульсара Вела, вписанный в звёздное поле созвездия Парусов.'
+        desc: 'Рентгеновский выброс плазмы пульсара Вела в созвездии Парусов.'
       },
       {
-        id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Чандра • Фото',
+        id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Чандра • Рентген',
         ra: 228.4818, dec: -59.1358, minFov: 0.13, angDeg: 0.08,
         photoQuery: 'PSR B1509-58 Chandra',
         videoQuery: 'PSR B1509-58',
-        desc: 'Рентгеновская туманность вокруг пульсара PSR B1509-58, плавно растворённая в космосе.'
+        desc: 'Рентгеновская туманность MSH 15-52 вокруг пульсара B1509-58, по форме похожая на руку.'
+      },
+
+      // ---------- ТУМАННОСТИ (3D-ПОЛЁТ) ----------
+      {
+        id: 'm42', name: 'Туманность Ориона (M42)', tag: 'Хаббл • 3D-полёт',
+        ra: 83.822, dec: -5.391, minFov: 0.25, angDeg: 0.55, isNebula: true,
+        photoQuery: 'Orion Nebula M42 Hubble',
+        videoQuery: 'Orion Nebula',
+        desc: 'Одна из самых близких областей звездообразования. Можно влететь внутрь и осмотреть 3D-облако.'
       },
       {
-        id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Внутри галактики',
-        ra: 187.7059, dec: 12.3911, minFov: 0.045, angDeg: 0.026,
-        photoQuery: 'Black hole Messier 87 EHT',
-        videoQuery: 'Messier 87 jet',
-        desc: 'Тень сверхмассивной чёрной дыры M87* и релятивистский джет прямо в ядре гигантской галактики M87.'
+        id: 'm57', name: 'Туманность Кольцо (M57)', tag: 'Уэбб + Хаббл • 3D-полёт',
+        ra: 283.396, dec: 33.029, minFov: 0.05, angDeg: 0.02, isNebula: true,
+        photoQuery: 'Ring Nebula M57 Webb Hubble',
+        videoQuery: 'Ring Nebula',
+        desc: 'Планетарная туманность — газ, сброшенный умирающей звездой. «Космический глаз» в 3D.'
       },
       {
-        id: 'sga', name: 'Чёрная дыра Стрелец A* (Центр Галактики)', tag: 'EHT • Фото',
-        ra: 266.4168, dec: -29.0078, minFov: 0.08, angDeg: 0.045,
-        photoQuery: 'Sagittarius A* EHT',
-        videoQuery: 'Sagittarius A*',
-        desc: 'Реальный снимок сверхмассивной чёрной дыры в центре нашего Млечного Пути.'
+        id: 'm8', name: 'Туманность Лагуна (M8)', tag: 'Хаббл • 3D-полёт',
+        ra: 270.904, dec: -24.387, minFov: 0.3, angDeg: 0.7, isNebula: true,
+        photoQuery: 'Lagoon Nebula M8 Hubble',
+        videoQuery: 'Lagoon Nebula',
+        desc: 'Гигантское облако светящегося газа в Стрельце. Летайте сквозь «торнадо» из газа.'
       },
       {
-        id: 'v838', name: 'Звезда V838 Единорога (Световое эхо)', tag: 'Хаббл • Видео/Фото',
-        ra: 106.0205, dec: -3.8470, minFov: 0.06, angDeg: 0.036,
-        photoQuery: 'V838 Monocerotis Hubble',
-        videoQuery: 'V838 Monocerotis',
-        desc: 'Световое эхо вокруг звезды V838 Единорога, сливающееся с окружающими звёздами.'
+        id: 'm17', name: 'Туманность Омега (M17)', tag: 'Хаббл • 3D-полёт',
+        ra: 275.108, dec: -16.177, minFov: 0.2, angDeg: 0.5, isNebula: true,
+        photoQuery: 'Omega Nebula M17 Hubble',
+        videoQuery: 'Omega Nebula',
+        desc: 'Одна из самых массивных областей звездообразования в Галактике — «океан» водорода.'
       },
       {
-        id: 'wr124', name: 'Звезда Вольфа — Райе WR 124', tag: 'Джеймс Уэбб',
-        ra: 297.8108, dec: 30.8658, minFov: 0.055, angDeg: 0.034,
-        photoQuery: 'WR 124 Webb',
-        videoQuery: 'WR 124',
-        desc: 'Инфракрасная фотография массивной звезды WR 124 от телескопа «Джеймс Уэбб».'
+        id: 'rosette', name: 'Туманность Розетта (NGC 2237)', tag: 'Хаббл • 3D-полёт',
+        ra: 98.438, dec: 4.998, minFov: 0.3, angDeg: 1.0, isNebula: true,
+        photoQuery: 'Rosette Nebula Hubble',
+        videoQuery: 'Rosette Nebula',
+        desc: 'Огромная область звездообразования диаметром около 100 световых лет.'
       },
       {
-        id: 'pillars', name: 'Столпы Творения (Туманность Орёл)', tag: 'Джеймс Уэбб',
-        ra: 274.7007, dec: -13.8072, minFov: 0.09, angDeg: 0.065,
-        photoQuery: 'Pillars of Creation Webb',
-        videoQuery: 'Pillars of Creation',
-        desc: 'Газопылевые колонны в центре туманности Орёл от телескопа «Джеймс Уэбб».'
+        id: 'horsehead', name: 'Туманность Конская голова (Barnard 33)', tag: 'Уэбб • 3D-полёт',
+        ra: 85.246, dec: -2.458, minFov: 0.08, angDeg: 0.15, isNebula: true,
+        photoQuery: 'Horsehead Nebula Webb',
+        videoQuery: 'Horsehead Nebula',
+        desc: 'Одна из самых узнаваемых тёмных туманностей. «Грива» в инфракрасных деталях.'
       },
       {
-        id: 'carina', name: 'Туманность Киля — Космические скалы', tag: 'Джеймс Уэбб',
-        ra: 159.3396, dec: -58.6272, minFov: 0.14, angDeg: 0.095,
-        photoQuery: 'Carina Nebula Webb',
-        videoQuery: 'Carina Nebula',
-        desc: 'Сверхчёткая фотография области звездообразования в туманности Киля.'
+        id: 'm31', name: 'Галактика Андромеда (M31)', tag: 'Хаббл • Спиральная',
+        ra: 10.685, dec: 41.269, minFov: 1.5, angDeg: 3.0,
+        photoQuery: 'Andromeda Galaxy M31 Hubble',
+        videoQuery: 'Andromeda Galaxy',
+        desc: 'Ближайшая к нам крупная спиральная галактика. Мозаика Hubble из 7398 экспозиций.'
+      },
+
+      // ---------- БЕЛЫЕ КАРЛИКИ ----------
+      {
+        id: 'siriusb', name: 'Сириус B (Белый карлик)', tag: 'Хаббл • Первый белый карлик',
+        ra: 101.287, dec: -16.716, minFov: 0.02, angDeg: 0.01,
+        photoQuery: 'Sirius B white dwarf Hubble',
+        videoQuery: 'Sirius B white dwarf',
+        desc: 'Белый карлик — компаньон ярчайшей звезды ночного неба Сириуса A.'
       },
       {
-        id: 'whirlpool', name: 'Галактика Водоворот (M51)', tag: 'Хаббл • Галактика',
-        ra: 202.4696, dec: 47.1952, minFov: 0.13, angDeg: 0.09,
-        photoQuery: 'Whirlpool Galaxy Hubble',
-        videoQuery: 'Whirlpool Galaxy',
-        desc: 'Спиральная галактика M51 от телескопа «Хаббл».'
+        id: 'stein2051b', name: 'Stein 2051 B (Белый карлик)', tag: 'Хаббл • Гравитационная линза',
+        ra: 67.798, dec: 58.970, minFov: 0.02, angDeg: 0.01,
+        photoQuery: 'Stein 2051 B white dwarf Hubble',
+        videoQuery: 'Stein 2051 B',
+        desc: 'Белый карлик в 17 световых годах от Земли. Hubble зафиксировал его гравитационную линзу.'
       }
     ];
 
+    // ============================================================
+    // 3D-ПОЛЁТ ВНУТРИ ТУМАННОСТИ (Three.js)
+    // ============================================================
+    const NebulaFlight = {
+      active: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      particles: null,
+      stars: null,
+      canvas: null,
+      initialized: false,
+      keys: {},
+      yaw: 0,
+      pitch: 0,
+      speed: 40,
+      raf: null,
+      name: '',
+      nebulaScale: 300,
+      nebulaDepth: 220,
+
+      async loadThree() {
+        if (window.THREE) return;
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      },
+
+      setupOnce() {
+        if (this.initialized) return;
+
+        this.canvas = document.getElementById('nebula-3d-canvas');
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setClearColor(0x000000, 1);
+
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(78, 1, 0.1, 5000);
+        this.camera.rotation.order = 'YXZ';
+
+        // Звёздный фон
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = [];
+        for (let i = 0; i < 3500; i++) {
+          const r = 1400 + Math.random() * 1200;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(1 - 2 * Math.random());
+          starPos.push(
+            r * Math.sin(phi) * Math.cos(theta),
+            r * Math.sin(phi) * Math.sin(theta),
+            r * Math.cos(phi)
+          );
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        const starMat = new THREE.PointsMaterial({
+          color: 0xffffff, size: 2.2, sizeAttenuation: false,
+          transparent: true, opacity: 0.85, depthWrite: false
+        });
+        this.stars = new THREE.Points(starGeo, starMat);
+        this.scene.add(this.stars);
+
+        // Клавиатура
+        window.addEventListener('keydown', (e) => {
+          if (!this.active) return;
+          if (e.code === 'Space' || e.key === ' ') e.preventDefault();
+          if (e.key === 'Escape') { this.exit(); return; }
+          this.keys[e.key.toLowerCase()] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+          if (!this.active) return;
+          this.keys[e.key.toLowerCase()] = false;
+        });
+
+        // Мышь — обзор
+        let dragging = false, lastX = 0, lastY = 0;
+        this.canvas.addEventListener('mousedown', (e) => {
+          dragging = true; lastX = e.clientX; lastY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => { dragging = false; });
+        window.addEventListener('mousemove', (e) => {
+          if (!dragging || !this.active) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX; lastY = e.clientY;
+          this.yaw -= dx * 0.004;
+          this.pitch -= dy * 0.004;
+          this.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.pitch));
+        });
+
+        // Колесо — скорость
+        this.canvas.addEventListener('wheel', (e) => {
+          if (!this.active) return;
+          this.speed = Math.max(8, Math.min(300, this.speed * (e.deltaY > 0 ? 0.9 : 1.1)));
+          e.preventDefault();
+        }, { passive: false });
+
+        // Ресайз
+        window.addEventListener('resize', () => this.resize());
+
+        this.initialized = true;
+      },
+
+      resize() {
+        if (!this.renderer) return;
+        const vp = document.getElementById('space-viewport');
+        const w = vp.clientWidth;
+        const h = vp.clientHeight;
+        this.renderer.setSize(w, h, false);
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+      },
+
+      loadImage(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('image load failed'));
+          img.src = url;
+        });
+      },
+
+      async buildNebula(imageUrl) {
+        const img = await this.loadImage(imageUrl);
+        const SAMPLE = 128;
+        const off = document.createElement('canvas');
+        off.width = SAMPLE;
+        off.height = SAMPLE;
+        const ctx = off.getContext('2d');
+        ctx.drawImage(img, 0, 0, SAMPLE, SAMPLE);
+
+        let data;
+        try {
+          data = ctx.getImageData(0, 0, SAMPLE, SAMPLE).data;
+        } catch (e) {
+          throw new Error('CORS: не удалось прочитать пиксели изображения');
+        }
+
+        // Убираем старую туманность
+        if (this.particles) {
+          this.scene.remove(this.particles);
+          this.particles.geometry.dispose();
+          this.particles.material.dispose();
+          this.particles = null;
+        }
+
+        const positions = [];
+        const colors = [];
+        const sizes = [];
+
+        const SCALE = this.nebulaScale;
+        const DEPTH = this.nebulaDepth;
+
+        for (let y = 0; y < SAMPLE; y++) {
+          for (let x = 0; x < SAMPLE; x++) {
+            const i = (y * SAMPLE + x) * 4;
+            const r = data[i] / 255;
+            const g = data[i + 1] / 255;
+            const b = data[i + 2] / 255;
+            const brightness = (r + g + b) / 3;
+            if (brightness < 0.06) continue;
+
+            const count = Math.min(8, Math.ceil(brightness * 5));
+            const u = x / SAMPLE;
+            const v = y / SAMPLE;
+
+            for (let k = 0; k < count; k++) {
+              const px = (u - 0.5) * SCALE + (Math.random() - 0.5) * SCALE * 0.03;
+              const py = -(v - 0.5) * SCALE + (Math.random() - 0.5) * SCALE * 0.03;
+              // Толщина: яркие области объёмнее
+              const depthMul = 0.25 + brightness * 0.9;
+              const pz = (Math.random() - 0.5) * DEPTH * depthMul;
+
+              positions.push(px, py, pz);
+              // Небольшой разброс цвета
+              const cj = 0.85 + Math.random() * 0.3;
+              colors.push(r * cj, g * cj, b * cj);
+              sizes.push(1.2 + brightness * 2.5 + Math.random() * 1.5);
+            }
+          }
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
+
+        const material = new THREE.ShaderMaterial({
+          uniforms: {
+            uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+          },
+          vertexShader: `
+            attribute float size;
+            attribute vec3 color;
+            varying vec3 vColor;
+            uniform float uPixelRatio;
+            void main() {
+              vColor = color;
+              vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * mvPosition;
+              gl_PointSize = size * uPixelRatio * (380.0 / -mvPosition.z);
+            }
+          `,
+          fragmentShader: `
+            varying vec3 vColor;
+            void main() {
+              vec2 c = gl_PointCoord - 0.5;
+              float d = length(c);
+              if (d > 0.5) discard;
+              float a = 1.0 - d * 2.0;
+              a = pow(a, 2.2);
+              gl_FragColor = vec4(vColor, a);
+            }
+          `,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          depthTest: true
+        });
+
+        this.particles = new THREE.Points(geometry, material);
+        this.scene.add(this.particles);
+
+        return positions.length / 3;
+      },
+
+      resetCamera() {
+        // Стартовая позиция — снаружи туманности
+        const dist = this.nebulaScale * 1.3;
+        this.camera.position.set(0, 0, dist);
+        this.camera.rotation.set(0, 0, 0);
+        this.yaw = 0;
+        this.pitch = 0;
+        this.speed = 40;
+      },
+
+      async enter(imageUrl, name) {
+        try {
+          await this.loadThree();
+          this.setupOnce();
+
+          this.name = name;
+          document.getElementById('fh-title').innerText = name;
+
+          // Скрываем 2D-слои
+          this.canvas.style.display = 'block';
+          document.getElementById('aladin-lite-div').style.visibility = 'hidden';
+          document.getElementById('celestial-anchor').style.display = 'none';
+          document.getElementById('hud-computer').style.display = 'none';
+          document.getElementById('hud-telemetry').style.display = 'none';
+          document.getElementById('zoom-badge').style.display = 'none';
+          document.getElementById('zen-exit-btn').style.display = 'none';
+
+          document.getElementById('sky-search').blur();
+
+          this.resetCamera();
+          const count = await this.buildNebula(imageUrl);
+          document.getElementById('fh-count').innerText = count.toLocaleString('ru-RU');
+
+          this.resize();
+          document.getElementById('flight-hud').style.display = 'block';
+          this.active = true;
+          this.startLoop();
+        } catch (e) {
+          console.error(e);
+          alert('Не удалось запустить 3D-полёт: ' + (e.message || e));
+          this.exit();
+        }
+      },
+
+      exit() {
+        this.active = false;
+        if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+
+        this.canvas.style.display = 'none';
+        document.getElementById('aladin-lite-div').style.visibility = 'visible';
+        document.getElementById('celestial-anchor').style.display = '';
+        document.getElementById('hud-computer').style.display = '';
+        document.getElementById('hud-telemetry').style.display = '';
+        document.getElementById('flight-hud').style.display = 'none';
+        document.getElementById('zen-exit-btn').style.display = '';
+
+        if (this.particles) {
+          this.scene.remove(this.particles);
+          this.particles.geometry.dispose();
+          this.particles.material.dispose();
+          this.particles = null;
+        }
+        this.keys = {};
+      },
+
+      startLoop() {
+        const clock = new THREE.Clock();
+        const tick = () => {
+          if (!this.active) return;
+          this.raf = requestAnimationFrame(tick);
+
+          const dt = Math.min(clock.getDelta(), 0.1);
+
+          // Движение
+          const fwd = (this.keys['w'] ? 1 : 0) - (this.keys['s'] ? 1 : 0);
+          const str = (this.keys['d'] ? 1 : 0) - (this.keys['a'] ? 1 : 0);
+          const vert = (this.keys['e'] ? 1 : 0) - (this.keys['q'] ? 1 : 0);
+          const boost = this.keys['shift'] ? 3 : 1;
+
+          const dir = new THREE.Vector3();
+          this.camera.getWorldDirection(dir);
+          const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+          const upVec = new THREE.Vector3().crossVectors(right, dir).normalize();
+
+          const move = new THREE.Vector3();
+          move.addScaledVector(dir, fwd);
+          move.addScaledVector(right, str);
+          move.addScaledVector(upVec, vert);
+
+          if (move.lengthSq() > 0) {
+            move.normalize().multiplyScalar(this.speed * boost * dt);
+            this.camera.position.add(move);
+          }
+
+          // Поворот
+          this.camera.rotation.y = this.yaw;
+          this.camera.rotation.x = this.pitch;
+
+          this.renderer.render(this.scene, this.camera);
+
+          // HUD
+          const dist = this.camera.position.length();
+          document.getElementById('fh-speed').innerText = Math.round(this.speed * boost);
+          document.getElementById('fh-dist').innerText = Math.round(dist);
+        };
+        tick();
+      }
+    };
+
+    // ============================================================
+    // ОСНОВНОЕ ПРИЛОЖЕНИЕ (2D-режим)
+    // ============================================================
     const App = {
       aladin: null,
       cur: OBJECTS[0],
       cache: {},
-      mode: 'video',
+      mode: 'photo',
       idx: 0,
       wideFov: 36,
       animating: false,
+      virtualFov: 36,
+      currentSurvey: 'CDS/P/DSS2/color',
+      expectedAladinFov: 36,
 
       init() {
         this.renderList();
@@ -299,6 +728,7 @@
               target: '83.6331 22.0145', showReticle: true, showZoomControl: true,
               showFullscreenControl: false, showLayersControl: false, showGotoControl: false, showFrame: false
             });
+            this.currentSurvey = 'CDS/P/DSS2/color';
             const vp = document.getElementById('space-viewport');
             vp.addEventListener('wheel', () => { this.animating = false; }, { passive: true });
             vp.addEventListener('touchstart', () => { this.animating = false; }, { passive: true });
@@ -313,15 +743,18 @@
       setSurvey(surveyId, btn) {
         if (!this.aladin) return;
         this.aladin.setImageSurvey(surveyId);
+        this.currentSurvey = surveyId;
         document.querySelectorAll('.survey-btn').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
+        const sliderVal = Number(document.getElementById('zoom-slider').value);
+        this.onSlider(sliderVal);
       },
 
       async fetchMedia(obj) {
         if (this.cache[obj.id]) return this.cache[obj.id];
 
-        const photoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:bitmap+${encodeURIComponent(obj.photoQuery)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
-        const videoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:video+${encodeURIComponent(obj.videoQuery || obj.photoQuery)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url&format=json&origin=*`;
+        const photoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:bitmap+${encodeURIComponent(obj.photoQuery || obj.name)}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=1400&format=json&origin=*`;
+        const videoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:video+${encodeURIComponent(obj.videoQuery || obj.photoQuery || obj.name)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url&format=json&origin=*`;
 
         let photos = [];
         let videos = [];
@@ -347,21 +780,31 @@
       },
 
       async select(obj, dive = true) {
+        // Если открыт 3D-полёт — выходим
+        if (NebulaFlight.active) NebulaFlight.exit();
+
         this.cur = obj;
         this.animating = false;
         this.idx = 0;
+        this.virtualFov = this.wideFov;
+        this.expectedAladinFov = this.wideFov;
 
         document.querySelectorAll('.obj-card').forEach(el => el.classList.remove('active'));
         const card = document.getElementById('c-' + obj.id);
         if (card) card.classList.add('active');
         document.getElementById('comp-title').innerText = obj.name;
         document.getElementById('comp-desc').innerText = obj.desc;
-        document.getElementById('tel-status').innerText = 'загрузка кадра...';
+        document.getElementById('tel-status').innerText = 'поиск кадра...';
+
+        // Кнопка 3D-полёта — только для туманностей
+        document.getElementById('btn-3d').style.display = obj.isNebula ? 'inline-flex' : 'none';
 
         if (this.aladin) {
           this.aladin.gotoRaDec(obj.ra, obj.dec);
           if (dive) {
             this.aladin.setFoV(this.wideFov);
+            this.virtualFov = this.wideFov;
+            this.expectedAladinFov = this.aladin.getFoV()[0];
             setTimeout(() => this.smoothZoom(this.wideFov, obj.minFov, 3200), 120);
           }
         }
@@ -369,6 +812,16 @@
         await this.fetchMedia(obj);
         if (this.cur.id !== obj.id) return;
         this.applyMedia();
+      },
+
+      async enter3D() {
+        if (!this.cur.isNebula) return;
+        const media = this.cache[this.cur.id];
+        if (!media || media.photos.length === 0) {
+          alert('Для этой туманности не найдено фото для 3D-облака. Попробуй «🔄 Следующий кадр» в 2D-режиме.');
+          return;
+        }
+        await NebulaFlight.enter(media.photos[0], this.cur.name);
       },
 
       applyMedia() {
@@ -379,6 +832,8 @@
 
         if (media.photos.length > 0) {
           imgEl.src = media.photos[this.idx % media.photos.length];
+        } else {
+          imgEl.removeAttribute('src');
         }
 
         if (this.mode === 'video' && media.videos.length > 0) {
@@ -392,6 +847,7 @@
           statusEl.innerText = `🎬 видео (${(this.idx % media.videos.length) + 1}/${media.videos.length})`;
         } else {
           vidEl.pause();
+          vidEl.removeAttribute('src');
           vidEl.style.display = 'none';
           imgEl.style.display = 'block';
           statusEl.innerText = media.photos.length > 0
@@ -421,7 +877,10 @@
           if (!this.animating) return;
           const p = Math.min(1, (now - t0) / ms);
           const ease = 1 - Math.pow(1 - p, 3);
-          this.aladin.setFoV(fromFov * Math.pow(toFov / fromFov, ease));
+          const vFov = fromFov * Math.pow(toFov / fromFov, ease);
+          this.virtualFov = vFov;
+          this.aladin.setFoV(vFov);
+          this.expectedAladinFov = this.aladin.getFoV()[0];
           if (p < 1) requestAnimationFrame(step);
           else this.animating = false;
         };
@@ -432,9 +891,23 @@
         if (!this.aladin) return;
         this.animating = false;
         const p = Number(val) / 100;
-        const fov = this.wideFov * Math.pow(this.cur.minFov / this.wideFov, p);
+        const targetFov = this.wideFov * Math.pow(this.cur.minFov / this.wideFov, p);
+        this.virtualFov = targetFov;
         this.aladin.gotoRaDec(this.cur.ra, this.cur.dec);
-        this.aladin.setFoV(fov);
+        this.aladin.setFoV(targetFov);
+        this.expectedAladinFov = this.aladin.getFoV()[0];
+      },
+
+      dive() {
+        if (!this.aladin) return;
+        this.animating = false;
+        this.smoothZoom(this.virtualFov, this.cur.minFov, 2200);
+      },
+
+      widen() {
+        if (!this.aladin) return;
+        this.animating = false;
+        this.smoothZoom(this.virtualFov, this.wideFov, 1800);
       },
 
       search() {
@@ -445,7 +918,8 @@
             const [ra, dec] = this.aladin.getRaDec();
             this.select({
               id: 's_' + Date.now(), name: q, ra, dec, minFov: 0.09, angDeg: 0.05,
-              photoQuery: q + ' Hubble', videoQuery: q, desc: 'Бесшовный снимок объекта ' + q
+              photoQuery: q + ' Hubble', videoQuery: q,
+              desc: 'Бесшовный снимок объекта ' + q
             }, true);
           },
           error: () => alert('Объект не найден: ' + q)
@@ -473,37 +947,56 @@
         const vp = document.getElementById('space-viewport');
 
         const tick = () => {
+          if (NebulaFlight.active) {
+            requestAnimationFrame(tick);
+            return;
+          }
           if (this.aladin && this.cur) {
-            let fov = this.aladin.getFoV()[0];
-            if (fov < this.cur.minFov) {
-              fov = this.cur.minFov;
-              this.aladin.setFoV(fov);
+            if (!this.animating) {
+              const actualFov = this.aladin.getFoV()[0];
+              if (Math.abs(actualFov - this.expectedAladinFov) > 0.005) {
+                this.virtualFov = actualFov;
+                this.expectedAladinFov = actualFov;
+              }
             }
+
+            const vFov = Math.max(this.virtualFov, this.cur.minFov);
+            const aladinMin = SURVEY_MIN_FOV[this.currentSurvey] || 0.25;
+
             const [ra, dec] = this.aladin.getRaDec();
-            document.getElementById('tel-zoom').innerText = Math.max(1, Math.round(60 / fov)) + 'x';
-            document.getElementById('tel-fov').innerText = fov < 1 ? (fov * 60).toFixed(1) + "'" : fov.toFixed(1) + "°";
+            document.getElementById('tel-zoom').innerText = Math.max(1, Math.round(60 / vFov)) + 'x';
+            document.getElementById('tel-fov').innerText = vFov < 1 ? (vFov * 60).toFixed(1) + "'" : vFov.toFixed(1) + "°";
             document.getElementById('tel-coords').innerText = `${ra.toFixed(2)}°, ${dec.toFixed(2)}°`;
 
-            const p = Math.max(0, Math.min(1, (Math.log(this.wideFov) - Math.log(fov)) / (Math.log(this.wideFov) - Math.log(this.cur.minFov))));
+            const p = Math.max(0, Math.min(1, (Math.log(this.wideFov) - Math.log(vFov)) / (Math.log(this.wideFov) - Math.log(this.cur.minFov))));
             const pct = Math.round(p * 100);
             document.getElementById('zoom-slider').value = pct;
             document.getElementById('zoom-pct').innerText = pct + '%';
             document.getElementById('comp-clarity').innerText = pct >= 98 ? 'Вплотную (MAX)' : pct + '%';
             badge.style.display = pct >= 98 ? 'block' : 'none';
 
-            // Мягко приглушаем пересвет ядра туманности/галактики вблизи, чтобы объект внутри неё читался как единое целое
-            sky.style.filter = `brightness(${Math.round(115 - p * 52)}%) contrast(${Math.round(115 + p * 28)}%) saturate(125%)`;
+            let deepZoom = 0;
+            if (this.cur.minFov < aladinMin) {
+              deepZoom = Math.max(0, Math.min(1, (Math.log(aladinMin) - Math.log(vFov)) / (Math.log(aladinMin) - Math.log(this.cur.minFov))));
+            }
+
+            const media = this.cache[this.cur.id];
+            const hasMedia = media && (media.photos.length > 0 || media.videos.length > 0);
+            const effectiveDeepZoom = hasMedia ? deepZoom : 0;
+
+            const baseBright = 115 - p * 52;
+            const fadeFactor = 1 - effectiveDeepZoom * 0.97;
+            sky.style.filter = `brightness(${Math.round(baseBright * fadeFactor)}%) contrast(${Math.round(115 + p * 28)}%) saturate(125%)`;
+
+            const screenW = vp.clientWidth || 800;
+            const rawPx = ((this.cur.angDeg || 0.05) / vFov) * screenW;
+            const sz = Math.max(14, Math.min(screenW * 1.5, rawPx));
+            anchor.style.width = sz + 'px';
+            anchor.style.height = sz + 'px';
 
             const pix = this.aladin.world2pix(this.cur.ra, this.cur.dec);
             anchor.style.left = (pix && !isNaN(pix[0])) ? pix[0] + 'px' : '50%';
             anchor.style.top = (pix && !isNaN(pix[1])) ? pix[1] + 'px' : '50%';
-
-            // Реальный угловой размер ядра внутри туманности/галактики
-            const screenW = vp.clientWidth || 800;
-            const rawPx = ((this.cur.angDeg || 0.05) / fov) * screenW;
-            const sz = Math.max(14, Math.min(screenW * 0.55, rawPx));
-            anchor.style.width = sz + 'px';
-            anchor.style.height = sz + 'px';
 
             const showMedia = Math.max(0, Math.min(1, (sz - 16) / 75));
             glow.style.opacity = (1 - showMedia * 0.92).toFixed(2);
