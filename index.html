@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ТЕЛЕСКОП РЕАЛИТИ — Реальные снимки телескопов</title>
+  <title>ТЕЛЕСКОП РЕАЛИТИ v7.0 — Реальные фото и видео телескопов</title>
   <style>
     :root {
       --bg-void: #020306;
@@ -12,6 +12,7 @@
       --border: #1e293b;
       --accent: #38bdf8;
       --emerald: #10b981;
+      --rose: #f43f5e;
       --text-main: #f8fafc;
       --text-dim: #94a3b8;
     }
@@ -43,6 +44,7 @@
       border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer;
     }
     .btn-dark { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+    .btn-danger { background: var(--rose); color: #fff; }
     .btn-emerald { background: var(--emerald); color: #020617; }
 
     .survey-bar { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -66,7 +68,7 @@
     #aladin-lite-div { width: 100%; height: 100%; }
     .aladin-box, .aladin-location, .aladin-fov, .aladin-goto-box { display: none !important; }
 
-    /* РЕАЛЬНАЯ ФОТОГРАФИЯ ОБЪЕКТА В ЦЕНТРЕ ТУМАННОСТИ/ГАЛАКТИКИ */
+    /* РЕАЛЬНАЯ ФОТОГРАФИЯ ИЛИ РЕАЛЬНЫЙ ВИДЕОТАЙМЛАПС ТЕЛЕСКОПА В ЦЕНТРЕ ОБЪЕКТА */
     #celestial-anchor {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       pointer-events: none; z-index: 20; display: flex; align-items: center; justify-content: center;
@@ -75,16 +77,19 @@
       position: absolute; inset: 0; border-radius: 50%;
       background: radial-gradient(circle, #fff 0%, rgba(56,189,248,0.8) 35%, transparent 72%);
     }
-    #photo-frame {
+    #media-frame {
       width: 100%; height: 100%; border-radius: 50%; overflow: hidden; position: relative;
-      background: #000; box-shadow: 0 0 28px rgba(0, 0, 0, 0.9);
+      background: #000; box-shadow: 0 0 28px rgba(0, 0, 0, 0.95);
     }
-    #real-photo {
+    #real-photo, #real-video {
       width: 100%; height: 100%; object-fit: cover; display: block;
     }
-    #photo-frame::after {
+    #real-video {
+      position: absolute; inset: 0; display: none;
+    }
+    #media-frame::after {
       content: ''; position: absolute; inset: 0; border-radius: 50%;
-      box-shadow: inset 0 0 20px 10px rgba(0, 0, 0, 0.85); pointer-events: none;
+      box-shadow: inset 0 0 22px 11px rgba(0, 0, 0, 0.88); pointer-events: none;
     }
 
     #zen-exit-btn { position: absolute; top: 14px; left: 14px; z-index: 35; display: none; }
@@ -103,7 +108,7 @@
     }
 
     #hud-computer {
-      position: absolute; bottom: 14px; left: 14px; right: 14px; max-width: 640px;
+      position: absolute; bottom: 14px; left: 14px; right: 14px; max-width: 660px;
       background: rgba(9, 13, 22, 0.95); border: 1px solid var(--border);
       padding: 12px 15px; border-radius: 10px; z-index: 20;
     }
@@ -130,7 +135,7 @@
     <div class="brand-bar">
       <div>
         <div class="brand-title">🔭 ТЕЛЕСКОП РЕАЛИТИ</div>
-        <div class="brand-sub">● Реальные снимки телескопов (Фото HD)</div>
+        <div class="brand-sub">● Реальные фото и видео телескопов v7.0</div>
       </div>
       <button class="btn btn-dark" onclick="document.body.classList.toggle('zen-mode')">⛶ Экран</button>
     </div>
@@ -142,10 +147,10 @@
       </div>
 
       <div class="survey-bar">
-        <button class="survey-btn active" id="sv-dss" onclick="App.setSurvey('CDS/P/DSS2/color', this)">🌌 Небо DSS2</button>
-        <button class="survey-btn" id="sv-hst" onclick="App.setSurvey('CDS/P/HST/color', this)">🛰️ Хаббл</button>
-        <button class="survey-btn" id="sv-jwst" onclick="App.setSurvey('CDS/P/JWST/F200W', this)">✨ Уэбб</button>
-        <button class="survey-btn" id="sv-chandra" onclick="App.setSurvey('CDS/P/Chandra/color', this)">☢️ Чандра</button>
+        <button class="survey-btn active" onclick="App.setSurvey('CDS/P/DSS2/color', this)">🌌 Небо DSS2</button>
+        <button class="survey-btn" onclick="App.setSurvey('CDS/P/HST/color', this)">🛰️ Хаббл</button>
+        <button class="survey-btn" onclick="App.setSurvey('CDS/P/JWST/F200W', this)">✨ Уэбб</button>
+        <button class="survey-btn" onclick="App.setSurvey('CDS/P/Chandra/color', this)">☢️ Чандра</button>
       </div>
 
       <div id="catalog-list"></div>
@@ -156,21 +161,22 @@
     <button class="btn" id="zen-exit-btn" onclick="document.body.classList.toggle('zen-mode')">☰ Пульт</button>
     <div id="aladin-lite-div"></div>
 
-    <!-- НАСТОЯЩАЯ ФОТОГРАФИЯ В ЦЕНТРЕ ОБЪЕКТА -->
+    <!-- НАСТОЯЩАЯ ФОТОГРАФИЯ ИЛИ ВИДЕО ТЕЛЕСКОПА В ЦЕНТРЕ ОБЪЕКТА -->
     <div id="celestial-anchor">
       <div id="celestial-glow"></div>
-      <div id="photo-frame">
+      <div id="media-frame">
         <img id="real-photo" alt="Снимок телескопа" />
+        <video id="real-video" autoplay loop muted playsinline></video>
       </div>
     </div>
 
-    <div id="zoom-badge">● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • РЕАЛЬНОЕ ФОТО</div>
+    <div id="zoom-badge">● МАКСИМАЛЬНОЕ ПРИБЛИЖЕНИЕ • НАСТОЯЩИЙ КАДР ТЕЛЕСКОПА</div>
 
     <div id="hud-telemetry">
       <div>ЗУМ: <span id="tel-zoom" style="color:var(--accent)">1x</span></div>
       <div>ПОЛЕ: <span id="tel-fov">--</span></div>
       <div>RA/DEC: <span id="tel-coords">--</span></div>
-      <div>ФОТО: <span id="tel-status" style="color:var(--emerald)">загрузка...</span></div>
+      <div>КАДР: <span id="tel-status" style="color:var(--emerald)">поиск...</span></div>
     </div>
 
     <div id="hud-computer">
@@ -188,8 +194,10 @@
       </div>
       <div class="comp-actions">
         <button class="btn" onclick="App.select(App.cur, true)">🔭 Приблизить вплотную</button>
-        <button class="btn btn-emerald" onclick="App.nextPhoto()">🔄 Другая фотка объекта</button>
-        <button class="btn btn-dark" onclick="App.onSlider(0)">🌌 Отдалить (Точка)</button>
+        <button class="btn btn-danger" id="btn-vid" onclick="App.setMode('video')">🎬 Реальное видео</button>
+        <button class="btn btn-emerald" id="btn-img" onclick="App.setMode('photo')">🖼️ Реальное фото</button>
+        <button class="btn btn-dark" onclick="App.nextMedia()">🔄 Следующий кадр</button>
+        <button class="btn btn-dark" onclick="App.onSlider(0)">🌌 Отдалить</button>
       </div>
     </div>
   </main>
@@ -202,63 +210,73 @@
 
     const OBJECTS = [
       {
-        id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: 'Чандра • Пульсар',
+        id: 'crab', name: 'Пульсар в Крабе (PSR B0531+21)', tag: 'Чандра • Видео/Фото',
         ra: 83.6331, dec: 22.0145, minFov: 0.08, size: 225,
-        wikiQuery: 'Crab Pulsar Chandra',
-        desc: 'Реальный рентгеновский снимок пульсара в сердцевине Крабовидной туманности (телескоп «Чандра»).'
+        photoQuery: 'Crab Pulsar Chandra',
+        videoQuery: 'Crab Pulsar Chandra',
+        desc: 'Подлинные рентгеновские снимки и таймлапс пульсара в сердцевине Крабовидной туманности от телескопа «Чандра».'
       },
       {
-        id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: 'Чандра • Пульсар',
+        id: 'vela', name: 'Пульсар Вела (Vela Pulsar)', tag: 'Чандра • Видео/Фото',
         ra: 128.8361, dec: -45.1764, minFov: 0.11, size: 235,
-        wikiQuery: 'Vela Pulsar Chandra',
-        desc: 'Подлинный снимок обсерватории «Чандра»: рентгеновские дуги и выброс плазмы пульсара Вела.'
+        photoQuery: 'Vela Pulsar Chandra',
+        videoQuery: 'Vela Pulsar',
+        desc: 'Подлинный снимок и рентгеновский таймлапс выброса плазмы пульсара Вела (обсерватория «Чандра»).'
       },
       {
-        id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Чандра • Рентген',
+        id: 'hand', name: 'Пульсар «Рука Бога» (PSR B1509-58)', tag: 'Чандра • Фото',
         ra: 228.4818, dec: -59.1358, minFov: 0.13, size: 245,
-        wikiQuery: 'PSR B1509-58 Chandra',
+        photoQuery: 'PSR B1509-58 Chandra',
+        videoQuery: 'PSR B1509-58',
         desc: 'Рентгеновская фотография туманности вокруг пульсара PSR B1509-58.'
       },
       {
-        id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Чёрная дыра',
+        id: 'm87', name: 'Чёрная дыра M87* (Горизонт событий)', tag: 'EHT • Видео/Фото',
         ra: 187.7059, dec: 12.3911, minFov: 0.045, size: 235,
-        wikiQuery: 'Black hole Messier 87 EHT',
-        desc: 'Первая в истории реальная фотография тени чёрной дыры в центре галактики M87 (Телескоп горизонта событий).'
+        photoQuery: 'Black hole Messier 87 EHT',
+        videoQuery: 'Messier 87 jet',
+        desc: 'Первая в истории реальная фотография тени чёрной дыры M87* и съёмка её релятивистского джета.'
       },
       {
-        id: 'sga', name: 'Чёрная дыра Стрелец A* (Центр Галактики)', tag: 'EHT • Чёрная дыра',
+        id: 'sga', name: 'Чёрная дыра Стрелец A* (Центр Галактики)', tag: 'EHT • Фото',
         ra: 266.4168, dec: -29.0078, minFov: 0.08, size: 235,
-        wikiQuery: 'Sagittarius A* EHT',
+        photoQuery: 'Sagittarius A* EHT',
+        videoQuery: 'Sagittarius A*',
         desc: 'Реальный снимок сверхмассивной чёрной дыры в центре нашего Млечного Пути.'
       },
       {
-        id: 'v838', name: 'Звезда V838 Единорога (Световое эхо)', tag: 'Хаббл • Звезда',
+        id: 'v838', name: 'Звезда V838 Единорога (Световое эхо)', tag: 'Хаббл • Видео/Фото',
         ra: 106.0205, dec: -3.8470, minFov: 0.06, size: 240,
-        wikiQuery: 'V838 Monocerotis Hubble',
-        desc: 'Реальная фотография телескопа «Хаббл» — свет вспышки подсвечивает вихри космической пыли.'
+        photoQuery: 'V838 Monocerotis Hubble',
+        videoQuery: 'V838 Monocerotis',
+        desc: 'Реальные снимки и таймлапс телескопа «Хаббл» — свет вспышки звезды подсвечивает вихри пыли.'
       },
       {
         id: 'wr124', name: 'Звезда Вольфа — Райе WR 124', tag: 'Джеймс Уэбб',
         ra: 297.8108, dec: 30.8658, minFov: 0.055, size: 240,
-        wikiQuery: 'WR 124 Webb',
+        photoQuery: 'WR 124 Webb',
+        videoQuery: 'WR 124',
         desc: 'Инфракрасная фотография массивной звезды WR 124 от телескопа «Джеймс Уэбб».'
       },
       {
         id: 'pillars', name: 'Столпы Творения (Туманность Орёл)', tag: 'Джеймс Уэбб',
         ra: 274.7007, dec: -13.8072, minFov: 0.09, size: 260,
-        wikiQuery: 'Pillars of Creation Webb',
+        photoQuery: 'Pillars of Creation Webb',
+        videoQuery: 'Pillars of Creation',
         desc: 'Реальная фотография газопылевых колонн в туманности Орёл от телескопа «Джеймс Уэбб».'
       },
       {
         id: 'carina', name: 'Туманность Киля — Космические скалы', tag: 'Джеймс Уэбб',
         ra: 159.3396, dec: -58.6272, minFov: 0.14, size: 260,
-        wikiQuery: 'Carina Nebula Webb',
+        photoQuery: 'Carina Nebula Webb',
+        videoQuery: 'Carina Nebula',
         desc: 'Сверхчёткая фотография области звездообразования в туманности Киля.'
       },
       {
         id: 'whirlpool', name: 'Галактика Водоворот (M51)', tag: 'Хаббл • Галактика',
         ra: 202.4696, dec: 47.1952, minFov: 0.13, size: 260,
-        wikiQuery: 'Whirlpool Galaxy Hubble',
+        photoQuery: 'Whirlpool Galaxy Hubble',
+        videoQuery: 'Whirlpool Galaxy',
         desc: 'Реальная фотография спиральной галактики M51 от телескопа «Хаббл».'
       }
     ];
@@ -266,8 +284,9 @@
     const App = {
       aladin: null,
       cur: OBJECTS[0],
-      photoCache: {},
-      photoIdx: 0,
+      cache: {},
+      mode: 'video',
+      idx: 0,
       wideFov: 36,
       animating: false,
 
@@ -300,37 +319,48 @@
         if (btn) btn.classList.add('active');
       },
 
-      async fetchWikiPhotos(query) {
-        if (this.photoCache[query]) return this.photoCache[query];
-        const url = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:bitmap+${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
+      async fetchMedia(obj) {
+        if (this.cache[obj.id]) return this.cache[obj.id];
+
+        // 1. Ищем реальные фотографии телескопов
+        const photoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:bitmap+${encodeURIComponent(obj.photoQuery)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
+        // 2. Ищем реальные видеофайлы/таймлапсы телескопов (.webm / .ogv)
+        const videoUrl = `${API_HOSTS.commons}?action=query&generator=search&gsrsearch=filetype:video+${encodeURIComponent(obj.videoQuery || obj.photoQuery)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url&format=json&origin=*`;
+
+        let photos = [];
+        let videos = [];
+
         try {
-          const res = await fetch(url);
-          const data = await res.json();
-          const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
-          const urls = pages
+          const [pRes, vRes] = await Promise.all([fetch(photoUrl), fetch(videoUrl)]);
+          const [pData, vData] = await Promise.all([pRes.json(), vRes.json()]);
+
+          const pPages = (pData.query && pData.query.pages) ? Object.values(pData.query.pages) : [];
+          photos = pPages
             .map(p => p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url))
             .filter(Boolean);
-          this.photoCache[query] = urls;
-          return urls;
-        } catch (e) {
-          return [];
-        }
+
+          const vPages = (vData.query && vData.query.pages) ? Object.values(vData.query.pages) : [];
+          videos = vPages
+            .map(p => p.imageinfo && p.imageinfo[0] && p.imageinfo[0].url)
+            .filter(Boolean);
+        } catch (e) {}
+
+        const resObj = { photos, videos };
+        this.cache[obj.id] = resObj;
+        return resObj;
       },
 
       async select(obj, dive = true) {
         this.cur = obj;
         this.animating = false;
-        this.photoIdx = 0;
+        this.idx = 0;
 
         document.querySelectorAll('.obj-card').forEach(el => el.classList.remove('active'));
         const card = document.getElementById('c-' + obj.id);
         if (card) card.classList.add('active');
         document.getElementById('comp-title').innerText = obj.name;
         document.getElementById('comp-desc').innerText = obj.desc;
-
-        const statusEl = document.getElementById('tel-status');
-        const imgEl = document.getElementById('real-photo');
-        statusEl.innerText = 'поиск фото...';
+        document.getElementById('tel-status').innerText = 'загрузка кадра...';
 
         if (this.aladin) {
           this.aladin.gotoRaDec(obj.ra, obj.dec);
@@ -340,23 +370,52 @@
           }
         }
 
-        const urls = await this.fetchWikiPhotos(obj.wikiQuery || obj.name);
+        await this.fetchMedia(obj);
         if (this.cur.id !== obj.id) return;
-
-        if (urls.length > 0) {
-          imgEl.src = urls[0];
-          statusEl.innerText = `реальное фото (1/${urls.length})`;
-        } else {
-          statusEl.innerText = 'слой телескопа на карте';
-        }
+        this.applyMedia();
       },
 
-      async nextPhoto() {
-        const urls = await this.fetchWikiPhotos(this.cur.wikiQuery || this.cur.name);
-        if (!urls.length) return;
-        this.photoIdx = (this.photoIdx + 1) % urls.length;
-        document.getElementById('real-photo').src = urls[this.photoIdx];
-        document.getElementById('tel-status').innerText = `реальное фото (${this.photoIdx + 1}/${urls.length})`;
+      applyMedia() {
+        const media = this.cache[this.cur.id] || { photos: [], videos: [] };
+        const imgEl = document.getElementById('real-photo');
+        const vidEl = document.getElementById('real-video');
+        const statusEl = document.getElementById('tel-status');
+
+        if (media.photos.length > 0) {
+          imgEl.src = media.photos[this.idx % media.photos.length];
+        }
+
+        if (this.mode === 'video' && media.videos.length > 0) {
+          vidEl.src = media.videos[this.idx % media.videos.length];
+          vidEl.style.display = 'block';
+          imgEl.style.display = 'none';
+          vidEl.play().catch(() => {
+            vidEl.style.display = 'none';
+            imgEl.style.display = 'block';
+          });
+          statusEl.innerText = `🎬 реальное видео (${(this.idx % media.videos.length) + 1}/${media.videos.length})`;
+        } else {
+          vidEl.pause();
+          vidEl.style.display = 'none';
+          imgEl.style.display = 'block';
+          statusEl.innerText = media.photos.length > 0
+            ? `🖼️ реальное фото (${(this.idx % media.photos.length) + 1}/${media.photos.length})`
+            : 'слой обсерватории на карте';
+        }
+
+        document.getElementById('btn-vid').className = (this.mode === 'video') ? 'btn btn-danger' : 'btn btn-dark';
+        document.getElementById('btn-img').className = (this.mode === 'photo') ? 'btn btn-emerald' : 'btn btn-dark';
+      },
+
+      setMode(m) {
+        this.mode = m;
+        this.idx = 0;
+        this.applyMedia();
+      },
+
+      nextMedia() {
+        this.idx++;
+        this.applyMedia();
       },
 
       smoothZoom(fromFov, toFov, ms) {
@@ -390,7 +449,7 @@
             const [ra, dec] = this.aladin.getRaDec();
             this.select({
               id: 's_' + Date.now(), name: q, ra, dec, minFov: 0.09, size: 240,
-              wikiQuery: q + ' Hubble', desc: 'Реальный снимок объекта ' + q
+              photoQuery: q + ' Hubble', videoQuery: q, desc: 'Реальные кадры объекта ' + q
             }, true);
           },
           error: () => alert('Объект не найден: ' + q)
@@ -412,7 +471,7 @@
       loop() {
         const anchor = document.getElementById('celestial-anchor');
         const glow = document.getElementById('celestial-glow');
-        const frame = document.getElementById('photo-frame');
+        const frame = document.getElementById('media-frame');
         const sky = document.getElementById('aladin-lite-div');
         const badge = document.getElementById('zoom-badge');
 
@@ -435,7 +494,6 @@
             document.getElementById('comp-clarity').innerText = pct >= 98 ? 'Вплотную (MAX)' : pct + '%';
             badge.style.display = pct >= 98 ? 'block' : 'none';
 
-            // Приглушаем засветку туманности вблизи, чтобы снимок в центре чётко читался
             sky.style.filter = `brightness(${Math.round(115 - p * 45)}%) contrast(${Math.round(115 + p * 25)}%)`;
 
             const pix = this.aladin.world2pix(this.cur.ra, this.cur.dec);
@@ -446,9 +504,9 @@
             anchor.style.width = sz + 'px';
             anchor.style.height = sz + 'px';
 
-            const showPhoto = Math.max(0, Math.min(1, (p - 0.35) / 0.65));
-            glow.style.opacity = (1 - showPhoto * 0.95).toFixed(2);
-            frame.style.opacity = showPhoto.toFixed(2);
+            const showMedia = Math.max(0, Math.min(1, (p - 0.35) / 0.65));
+            glow.style.opacity = (1 - showMedia * 0.95).toFixed(2);
+            frame.style.opacity = showMedia.toFixed(2);
           }
           requestAnimationFrame(tick);
         };
